@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, FileText, CreditCard, Vote, Plane, IdCard, Lightbulb, Mail, ShieldCheck, Clock } from 'lucide-react'
+import { Check, FileText, CreditCard, Vote, Plane, IdCard, Lightbulb, Mail, ShieldCheck, Clock, Lock, Sun, Eye, Scan } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 // Verification screen building blocks. Presentation only: no data access, no new requirements.
@@ -42,17 +42,17 @@ export function VerificationTracker({
               <span
                 aria-hidden
                 className={cn(
-                  'absolute left-[-50%] top-4 h-0.5 w-full',
+                  'absolute left-[-50%] top-[18px] h-0.5 w-full',
                   i <= currentIndex ? 'bg-primary' : 'bg-border',
                 )}
               />
             )}
             <span
               className={cn(
-                'relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-bold',
+                'relative z-10 flex h-9 w-9 items-center justify-center rounded-full border-2 text-xs font-bold shadow-sm',
                 isDone && 'border-success bg-success text-white',
                 isRejected && 'border-danger bg-danger-soft text-danger',
-                isCurrent && 'border-primary bg-card text-primary',
+                isCurrent && 'border-primary bg-primary text-primary-foreground ring-4 ring-primary/15',
                 !isDone && !isRejected && !isCurrent && 'border-border bg-card text-muted-foreground',
               )}
             >
@@ -68,12 +68,36 @@ export function VerificationTracker({
   )
 }
 
+// Reassurance strip shown at the top of the verification form. Every claim here matches how the
+// system actually works: identity checks, a person reviewing, and property checks done separately.
+export function TrustBand() {
+  const points = [
+    { icon: Lock, text: 'Your ID and selfie are used only to verify your identity.' },
+    { icon: Eye, text: 'A person at EboHomes reviews every submission before a decision.' },
+    { icon: ShieldCheck, text: 'Each property you list is checked separately.' },
+  ]
+  return (
+    <section aria-label="How your information is used" className="rounded-card border border-border bg-card p-4 shadow-rest">
+      <ul className="grid gap-3 sm:grid-cols-3">
+        {points.map(({ icon: Icon, text }) => (
+          <li key={text} className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-success-soft text-success">
+              <Icon size={16} aria-hidden />
+            </span>
+            <span className="text-sm leading-snug text-foreground">{text}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 // Big tappable cards instead of a dropdown. The values match the existing id_document_type values,
 // so nothing changes in the database or in validation.
 export const ID_OPTIONS: { value: string; label: string; note: string; icon: typeof IdCard }[] = [
   { value: 'nin', label: 'NIN slip / card', note: 'National Identification Number', icon: IdCard },
   { value: 'drivers_licence', label: "Driver's licence", note: 'Must not be expired', icon: CreditCard },
-  { value: 'voters_card', label: "Voter's card", note: 'Permanent voter\'s card (PVC)', icon: Vote },
+  { value: 'voters_card', label: "Voter's card", note: "Permanent voter's card (PVC)", icon: Vote },
   { value: 'intl_passport', label: 'International passport', note: 'Photo page', icon: Plane },
 ]
 
@@ -86,9 +110,9 @@ export function IdTypePicker({
 }) {
   return (
     <fieldset>
-      <legend className="mb-1 block text-sm font-semibold text-foreground">Government ID type *</legend>
-      <p className="mb-3 text-sm text-muted-foreground">Choose the ID you will photograph.</p>
-      <div className="space-y-2">
+      <legend className="mb-1 block text-base font-bold text-foreground">Government ID type *</legend>
+      <p className="mb-4 text-sm text-muted-foreground">Choose the ID you will photograph.</p>
+      <div className="grid gap-3 sm:grid-cols-2">
         {ID_OPTIONS.map((opt) => {
           const selected = value === opt.value
           const Icon = opt.icon
@@ -96,16 +120,32 @@ export function IdTypePicker({
             <label
               key={opt.value}
               className={cn(
-                'flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border p-3 transition-colors focus-within:ring-2 focus-within:ring-primary',
-                selected ? 'border-primary bg-primary/5' : 'border-border bg-card hover:bg-secondary',
+                'relative flex min-h-[72px] cursor-pointer items-center gap-4 rounded-card border-2 p-4 transition-all focus-within:ring-4 focus-within:ring-primary/20',
+                selected
+                  ? 'border-primary bg-primary/[0.04] shadow-rest'
+                  : 'border-border bg-card hover:border-primary/40 hover:shadow-rest',
               )}
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-secondary text-primary">
-                <Icon size={18} aria-hidden />
+              <span
+                className={cn(
+                  'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-colors',
+                  selected ? 'bg-primary text-primary-foreground' : 'bg-primary/10 text-primary',
+                )}
+              >
+                <Icon size={22} aria-hidden />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold text-foreground">{opt.label}</span>
-                <span className="block text-xs text-muted-foreground">{opt.note}</span>
+                <span className="block text-[15px] font-bold leading-tight text-foreground">{opt.label}</span>
+                <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{opt.note}</span>
+              </span>
+              <span
+                aria-hidden
+                className={cn(
+                  'flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+                  selected ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card',
+                )}
+              >
+                {selected && <Check size={14} />}
               </span>
               <input
                 type="radio"
@@ -113,7 +153,7 @@ export function IdTypePicker({
                 value={opt.value}
                 checked={selected}
                 onChange={() => onChange(opt.value)}
-                className="h-5 w-5 shrink-0 accent-primary"
+                className="sr-only"
               />
             </label>
           )
@@ -126,27 +166,30 @@ export function IdTypePicker({
 // Plain-language photo tips. Text only: no fake sample images.
 export function UploadTips() {
   const tips = [
-    'Use daylight or a bright room',
-    'The ID must not be expired',
-    'All four corners must be in the photo',
-    'No glare, no blur, no fingers over the text',
-    'Name, photo and ID number must be readable',
+    { icon: Sun, text: 'Use daylight or a bright room' },
+    { icon: CreditCard, text: 'The ID must not be expired' },
+    { icon: Scan, text: 'All four corners must be in the photo' },
+    { icon: Eye, text: 'No glare, no blur, no fingers over the text' },
+    { icon: FileText, text: 'Name, photo and ID number must be readable' },
   ]
   return (
-    <section className="rounded-lg border border-border bg-secondary p-4" aria-label="Tips for a good photo">
-      <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
-        <Lightbulb size={16} className="text-primary" aria-hidden /> Tips for a photo we can accept
-      </p>
-      <ul className="space-y-1.5">
-        {tips.map((t) => (
-          <li key={t} className="flex items-start gap-2 text-sm text-muted-foreground">
-            <Check size={14} className="mt-1 shrink-0 text-success" aria-hidden />
-            <span>{t}</span>
+    <section className="overflow-hidden rounded-card border border-primary/15 bg-primary/[0.03]" aria-label="Tips for a good photo">
+      <div className="flex items-center gap-2 border-b border-primary/10 bg-primary px-4 py-3 text-primary-foreground">
+        <Lightbulb size={16} aria-hidden />
+        <p className="text-sm font-bold">Tips for a photo we can accept</p>
+      </div>
+      <ul className="grid gap-3 p-4 sm:grid-cols-2">
+        {tips.map(({ icon: Icon, text }) => (
+          <li key={text} className="flex items-start gap-3">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-card text-success shadow-rest">
+              <Icon size={15} aria-hidden />
+            </span>
+            <span className="pt-1.5 text-sm leading-snug text-foreground">{text}</span>
           </li>
         ))}
       </ul>
-      <p className="mt-3 flex items-start gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
-        <ShieldCheck size={14} className="mt-0.5 shrink-0 text-primary" aria-hidden />
+      <p className="flex items-start gap-2 border-t border-primary/10 px-4 py-3 text-xs text-muted-foreground">
+        <Lock size={13} className="mt-0.5 shrink-0 text-primary" aria-hidden />
         <span>Your ID and selfie are used only to verify your identity.</span>
       </p>
     </section>
@@ -156,24 +199,34 @@ export function UploadTips() {
 // Shown after submitting. Only says what the system really does.
 export function WhatHappensNext() {
   return (
-    <section className="rounded-card border border-border bg-card p-4 shadow-rest" aria-label="What happens next">
-      <h2 className="mb-3 font-bold text-foreground">What happens next?</h2>
-      <ul className="space-y-3 text-sm text-muted-foreground">
+    <section className="rounded-card border border-border bg-card p-5 shadow-rest" aria-label="What happens next">
+      <h2 className="mb-4 text-base font-bold text-foreground">What happens next?</h2>
+      <ol className="space-y-4">
         <li className="flex items-start gap-3">
-          <Mail size={18} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-          <span>EboHomes aims to reply within 48 hours and will notify you when a decision is recorded.</span>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Mail size={16} aria-hidden />
+          </span>
+          <span className="pt-1.5 text-sm leading-snug text-muted-foreground">
+            EboHomes aims to reply within 48 hours and will notify you when a decision is recorded.
+          </span>
         </li>
         <li className="flex items-start gap-3">
-          <FileText size={18} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-          <span>If something is wrong, you will see the reason here and can submit again.</span>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <FileText size={16} aria-hidden />
+          </span>
+          <span className="pt-1.5 text-sm leading-snug text-muted-foreground">
+            If something is wrong, you will see the reason here and can submit again.
+          </span>
         </li>
         <li className="flex items-start gap-3">
-          <Clock size={18} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-          <span>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <Clock size={16} aria-hidden />
+          </span>
+          <span className="pt-1.5 text-sm leading-snug text-muted-foreground">
             You can add your payout account while you wait. The account must be in your own name.
           </span>
         </li>
-      </ul>
+      </ol>
     </section>
   )
 }
