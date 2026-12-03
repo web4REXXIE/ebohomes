@@ -75,5 +75,4 @@ grant execute on function public.eb_request_account_deletion(text) to authentica
 grant execute on function public.eb_cancel_account_deletion() to authenticated;
 grant execute on function public.eb_my_account_deletion() to authenticated;
 
-commit;￼Enter file contents here
- 
+commit;
