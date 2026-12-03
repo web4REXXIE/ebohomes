@@ -104,7 +104,7 @@ function Pill({ text, dark = true }: { text: string; dark?: boolean }) {
         padding: '1px 7px',
         borderRadius: 7,
         whiteSpace: 'nowrap',
-        fontFamily: 'Poppins, system-ui, sans-serif',
+        fontFamily: 'var(--font-poppins), Poppins, system-ui, sans-serif',
         border: dark ? 'none' : '1px solid rgba(10,46,26,0.25)',
       }}
     >
