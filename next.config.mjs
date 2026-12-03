@@ -11,6 +11,18 @@ const nextConfig = {
   async headers() {
     return [
       {
+        // Safe security headers for every page. No Content-Security-Policy yet: it needs testing against
+        // Cloudinary, Supabase, Paystack, map tiles and push before it can be switched on.
+        source: '/:path*',
+        headers: [
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+          { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(self), payment=(self)' },
+        ],
+      },
+      {
         // The service worker must never be cached, so updates reach people quickly
         source: '/sw.js',
         headers: [
