@@ -3,29 +3,38 @@
 import { useCallback, useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Loader2, ArrowLeft, BadgeCheck } from 'lucide-react'
+import { Loader2, ArrowLeft, BadgeCheck, ShieldCheck, UserCheck, Lock } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
+import { TrustHeader, SectionCard, Notice, TrustPoints } from '@/components/trust-kit'
 
-const field = 'w-full min-h-12 rounded-lg border border-border bg-input px-3 py-2.5 text-base'
-const lbl = 'mb-1 block text-sm font-semibold text-foreground'
+const field =
+  'focus-ring w-full min-h-12 rounded-lg border-2 border-border bg-card px-4 py-3 text-base text-foreground transition-colors focus:border-primary disabled:opacity-60'
+const lbl = 'mb-2 block text-sm font-semibold text-foreground'
 const when = (s?: string | null) => (s ? new Date(s).toLocaleDateString('en-NG') : '')
 
-const TONE: Record<string, string> = {
-  neutral: 'border-slate-300 bg-slate-50 text-slate-900',
-  good: 'border-emerald-300 bg-emerald-50 text-emerald-900',
-  warn: 'border-amber-300 bg-amber-50 text-amber-900',
-  bad: 'border-red-300 bg-red-50 text-red-900',
-}
+type Tone = 'info' | 'warning' | 'success' | 'danger'
 
-const STATUS: Record<string, { tone: string; title: string; text: string }> = {
-  pending: { tone: 'warn', title: 'Under review',
-    text: 'EboHomes is reviewing your application. You can still update your details below. You can keep drafting property authority claims, but they can only be sent after approval.' },
-  approved: { tone: 'good', title: 'Approved',
-    text: 'You are an approved professional. This does not approve any property. Each property is still reviewed separately.' },
-  rejected: { tone: 'bad', title: 'Not approved',
-    text: 'Your application was not approved. Read the reason, update your details and send it again.' },
-  suspended: { tone: 'bad', title: 'Suspended',
-    text: 'Your professional profile is suspended. Existing tenancies and applications are not affected. Please contact EboHomes.' },
+const STATUS: Record<string, { tone: Tone; title: string; text: string }> = {
+  pending: {
+    tone: 'warning',
+    title: 'Under review',
+    text: 'EboHomes is reviewing your application. You can still update your details below. You can keep drafting property authority claims, but they can only be sent after approval.',
+  },
+  approved: {
+    tone: 'success',
+    title: 'Approved',
+    text: 'You are an approved professional. This does not approve any property. Each property is still reviewed separately.',
+  },
+  rejected: {
+    tone: 'danger',
+    title: 'Not approved',
+    text: 'Your application was not approved. Read the reason, update your details and send it again.',
+  },
+  suspended: {
+    tone: 'danger',
+    title: 'Suspended',
+    text: 'Your professional profile is suspended. Existing tenancies and applications are not affected. Please contact EboHomes.',
+  },
 }
 
 type Pro = {
@@ -77,63 +86,102 @@ export default function ProfessionalPage() {
     await load()
   }
 
-  if (loading) return <p className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 size={16} className="animate-spin" aria-hidden /> Loading...</p>
+  if (loading) return (
+    <div className="flex min-h-[50vh] items-center justify-center gap-2 text-sm text-muted-foreground" role="status" aria-label="Loading">
+      <Loader2 size={18} className="animate-spin text-primary" aria-hidden /> Loading...
+    </div>
+  )
 
   return (
-    <div className="mx-auto max-w-xl space-y-5 p-4 pb-24">
-      <Link href="/dashboard" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold"><ArrowLeft size={16} aria-hidden /> Dashboard</Link>
-      <div>
-        <h1 className="flex items-center gap-2 text-xl font-bold text-foreground"><BadgeCheck size={20} aria-hidden /> Professional profile</h1>
-        <p className="text-sm text-muted-foreground">For agents and property managers who list properties they do not own.</p>
-      </div>
+    <div className="mx-auto max-w-2xl space-y-5 px-4 py-8 pb-24">
+      <Link href="/dashboard" className="focus-ring inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary">
+        <ArrowLeft size={16} aria-hidden /> Dashboard
+      </Link>
 
-      <p className="rounded-lg bg-secondary p-3 text-xs text-muted-foreground">
-        Approval confirms you as a professional. It never approves a property. Each property needs its own authority review.
-        Licence or registration details are optional and are never shown publicly.
-      </p>
+      <TrustHeader
+        eyebrow="Professional"
+        title="Professional profile"
+        description="For agents and property managers who list properties they do not own."
+      />
+
+      <TrustPoints
+        items={[
+          { icon: BadgeCheck, text: 'Approval confirms you as a professional.' },
+          { icon: ShieldCheck, text: 'It never approves a property. Each one is reviewed.' },
+          { icon: Lock, text: 'Licence details are never shown publicly.' },
+        ]}
+      />
 
       {idVerified === false && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          <p className="font-semibold">Identity verification comes first</p>
+        <Notice tone="warning" title="Identity verification comes first">
           <p>Your professional profile can only be approved after your identity is verified.</p>
-          <Link href="/dashboard/verify" className="mt-2 inline-flex min-h-11 items-center font-semibold underline">Get verified</Link>
-        </div>)}
+          <Link href="/dashboard/verify" className="focus-ring mt-3 inline-flex min-h-11 items-center font-bold text-primary underline underline-offset-4">
+            Get verified
+          </Link>
+        </Notice>
+      )}
 
       {info && (
-        <div className={`rounded-lg border p-3 text-sm ${TONE[info.tone]}`}>
-          <p className="font-semibold">{info.title}{pro?.reviewed_at ? ` · ${when(pro.reviewed_at)}` : ''}</p>
+        <Notice tone={info.tone} role="status" title={`${info.title}${pro?.reviewed_at ? ` · ${when(pro.reviewed_at)}` : ''}`}>
           <p>{info.text}</p>
-          {pro?.decision_note && <p className="mt-2 border-t border-current/20 pt-2">Reason: {pro.decision_note}</p>}
-          {pro?.licence_checked && <p className="mt-2 border-t border-current/20 pt-2">EboHomes has checked your licence details.</p>}
-        </div>)}
+          {pro?.decision_note && (
+            <p className="mt-3 border-t border-border pt-3">
+              <span className="font-semibold">Reason:</span> {pro.decision_note}
+            </p>
+          )}
+          {pro?.licence_checked && (
+            <p className="mt-3 border-t border-border pt-3 flex items-center gap-1.5">
+              <ShieldCheck size={14} aria-hidden /> EboHomes has checked your licence details.
+            </p>
+          )}
+        </Notice>
+      )}
 
-      {err && <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">{err}</p>}
-      {msg && <p role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-sm text-emerald-900">{msg}</p>}
+      {err && <Notice tone="danger" role="alert">{err}</Notice>}
+      {msg && <Notice tone="success" role="status">{msg}</Notice>}
 
-      <section className="space-y-3">
+      <SectionCard
+        step={1}
+        title="Your professional details"
+        subtitle="Tell us how you work. The licence details are optional."
+      >
         <div>
-          <label className={lbl} htmlFor="kind">I work as</label>
+          <label className={lbl} htmlFor="kind">
+            I work as <span className="text-destructive">*</span>
+          </label>
           <select id="kind" className={field} value={kind} disabled={locked || busy} onChange={(e) => setKind(e.target.value)}>
             <option value="">Choose...</option>
             <option value="agent">Real estate agent</option>
             <option value="manager">Property manager</option>
           </select>
         </div>
+
         <div>
-          <label className={lbl} htmlFor="body">Licensing or registration body (optional)</label>
+          <label className={lbl} htmlFor="body">Licensing or registration body <span className="font-normal text-muted-foreground">(optional)</span></label>
           <input id="body" className={field} maxLength={120} value={body} disabled={locked || busy} onChange={(e) => setBody(e.target.value)} />
         </div>
+
         <div>
-          <label className={lbl} htmlFor="num">Licence or registration number (optional)</label>
+          <label className={lbl} htmlFor="num">Licence or registration number <span className="font-normal text-muted-foreground">(optional)</span></label>
           <input id="num" className={field} maxLength={60} value={num} disabled={locked || busy} onChange={(e) => setNum(e.target.value)} />
         </div>
-        {!locked && (
-          <button type="button" onClick={submit} disabled={busy || !kind}
-            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground disabled:opacity-50">
-            {busy && <Loader2 size={16} className="animate-spin" aria-hidden />}
-            {!pro?.found ? 'Apply' : status === 'rejected' ? 'Send again for review' : 'Update my details'}
-          </button>)}
-      </section>
+
+        {locked ? (
+          <p className="flex items-center gap-2 rounded-lg bg-secondary p-4 text-sm text-muted-foreground">
+            <UserCheck size={16} aria-hidden /> These details are locked while your profile is {status}. Contact EboHomes to change them.
+          </p>
+        ) : (
+          <button
+            type="button"
+            onClick={submit}
+            disabled={busy || !kind}
+            className="focus-ring flex min-h-14 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 text-base font-bold text-primary-foreground shadow-rest transition hover:bg-primary/90 active:scale-[0.99] disabled:opacity-50"
+          >
+            {busy && <Loader2 size={18} className="animate-spin" aria-hidden />}
+            {!pro?.found ? 'Send application' : status === 'rejected' ? 'Send again for review' : 'Update my details'}
+          </button>
+        )}
+      </SectionCard>
     </div>
   )
-          }
+}
