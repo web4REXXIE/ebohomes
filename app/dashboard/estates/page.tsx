@@ -2,22 +2,23 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Building2, Home, ImagePlus, Loader2, Minus, Plus, Trees } from 'lucide-react'
+import { ArrowRight, Building2, Home, ImagePlus, Loader2, Minus, Plus, Trees, ShieldCheck, Lock, UserCheck } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import {
   buildUnits, floorWord, MAX_FLOORS, MAX_PER_FLOOR, MAX_UNITS,
   type EstateKind, type UnitDraft,
 } from '@/lib/unit-numbering'
+import { TrustHeader, SectionCard, Notice, TrustPoints, StepList } from '@/components/trust-kit'
 
 type UnitRow = { id: string; unit_label: string; floor_no: number | null; group_label: string | null; status: string; listing_id: string | null }
 type EstateRow = { id: string; name: string; kind: string; address_text: string | null; cover_photo_url: string | null; legacy_listing_id: string | null; units: UnitRow[] | null }
 type MyListing = { id: string; title: string | null; location_text: string | null; status: string | null }
 
-// Stage A (Idea 1): one place to list a property, in plain words.
-// Stage B1: tap a flat or house that is not listed yet, then "List this flat" opens the listing form for it.
-// Stage B3a: every building or estate needs an overview photo of the whole place. Listing a flat waits for it.
-// Stage D: a compound with several buildings. It is still one place. Each flat keeps its building name in group_label
-// and is named A-1A, B-2C and so on, so two buildings never share a flat number.
+// One place to list a property, in plain words.
+// Tap a flat or house that is not listed yet, then "List this flat" opens the listing form for it.
+// Every building or estate needs an overview photo of the whole place. Listing a flat waits for it.
+// A compound is still one place. Each flat keeps its building name in group_label and is named A-1A, B-2C and so on,
+// so two buildings never share a flat number.
 // Landlords see "flat", "house" and "room". The database keeps its own names (estate, unit).
 // Choice 1 (one house or flat) goes straight to the listing form.
 type Choice = 'single' | 'building' | 'compound' | 'houses'
@@ -40,7 +41,8 @@ const KIND_LABEL: Record<string, string> = {
   hostel: 'Building with rooms',
 }
 
-const input = 'focus-ring min-h-11 w-full rounded-button border border-border bg-card px-3 text-sm'
+const input =
+  'focus-ring min-h-12 w-full rounded-lg border-2 border-border bg-card px-4 text-base text-foreground placeholder:text-muted-foreground transition-colors focus:border-primary'
 
 function toNum(s: string): number | undefined {
   return s.trim() === '' ? undefined : Number(s)
@@ -60,17 +62,17 @@ function cap(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1)
 }
 
-// Stage 2 (Idea 1): what a flat or house looks like on the overview.
+// What a flat or house looks like on the overview.
 type TileState = 'not_listed' | 'waiting' | 'live' | 'reserved' | 'rented' | 'paused' | 'attention' | 'listed'
 
 const TILE_META: Record<TileState, { label: string; cls: string }> = {
   not_listed: { label: 'Not listed', cls: 'border border-dashed border-border bg-card text-muted-foreground' },
-  waiting: { label: 'In review', cls: 'border border-warning bg-warning-soft text-warning' },
-  live: { label: 'Live', cls: 'border border-success bg-success-soft text-success' },
-  reserved: { label: 'Reserved', cls: 'border border-primary bg-secondary text-primary' },
+  waiting: { label: 'In review', cls: 'border border-warning/60 bg-warning-soft text-warning' },
+  live: { label: 'Live', cls: 'border border-success/60 bg-success-soft text-success' },
+  reserved: { label: 'Reserved', cls: 'border border-primary/40 bg-primary/5 text-primary' },
   rented: { label: 'Rented', cls: 'border border-transparent bg-muted text-muted-foreground' },
   paused: { label: 'Paused', cls: 'border border-border bg-card text-muted-foreground' },
-  attention: { label: 'Needs you', cls: 'border border-danger bg-danger-soft text-danger' },
+  attention: { label: 'Needs you', cls: 'border border-danger/60 bg-danger-soft text-danger' },
   listed: { label: 'Listed', cls: 'border border-border bg-card text-foreground' },
 }
 
@@ -139,24 +141,68 @@ function Stepper({ label, value, onChange, min, max }: { label: string; value: s
   const set = (v: number) => onChange(String(Math.min(max, Math.max(min, v))))
   return (
     <div>
-      <p className="mb-1 text-sm font-semibold text-foreground">{label}</p>
+      <p className="mb-2 text-sm font-semibold text-foreground">{label}</p>
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => set(current - 1)} disabled={current <= min} aria-label={`Fewer: ${label}`} className="focus-ring flex h-11 w-11 items-center justify-center rounded-button border border-border bg-card text-foreground disabled:opacity-40">
+        <button
+          type="button"
+          onClick={() => set(current - 1)}
+          disabled={current <= min}
+          aria-label={`Fewer: ${label}`}
+          className="focus-ring flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border-2 border-border bg-card text-foreground transition-colors hover:border-primary disabled:opacity-40"
+        >
           <Minus size={16} aria-hidden />
         </button>
         <input
-          className={`${input} text-center font-semibold`}
+          className={`${input} text-center font-bold`}
           inputMode="numeric"
           aria-label={label}
           value={value}
           onChange={(e) => onChange(e.target.value.replace(/\D/g, ''))}
         />
-        <button type="button" onClick={() => set(current + 1)} disabled={current >= max} aria-label={`More: ${label}`} className="focus-ring flex h-11 w-11 items-center justify-center rounded-button border border-border bg-card text-foreground disabled:opacity-40">
+        <button
+          type="button"
+          onClick={() => set(current + 1)}
+          disabled={current >= max}
+          aria-label={`More: ${label}`}
+          className="focus-ring flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border-2 border-border bg-card text-foreground transition-colors hover:border-primary disabled:opacity-40"
+        >
           <Plus size={16} aria-hidden />
         </button>
       </div>
     </div>
   )
+}
+
+// A choice card: an icon tile, a bold title and a short description.
+function ChoiceCard({
+  icon: Icon,
+  title,
+  detail,
+  onClick,
+  href,
+}: {
+  icon: typeof Home
+  title: string
+  detail: string
+  onClick?: () => void
+  href?: string
+}) {
+  const body = (
+    <>
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <Icon size={22} aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-base font-bold text-foreground">{title}</span>
+        <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{detail}</span>
+      </span>
+      <ArrowRight size={18} aria-hidden className="shrink-0 text-muted-foreground" />
+    </>
+  )
+  const cls =
+    'focus-ring flex min-h-20 w-full items-center gap-4 rounded-card border-2 border-border bg-card p-4 text-left shadow-rest transition-all hover:border-primary/40 active:scale-[0.99]'
+  if (href) return <Link href={href} className={cls}>{body}</Link>
+  return <button type="button" onClick={onClick} className={cls}>{body}</button>
 }
 
 export default function ListAPropertyPage() {
@@ -180,11 +226,11 @@ export default function ListAPropertyPage() {
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
-  // Stage D: the buildings of a compound.
+  // The buildings of a compound.
   const [buildings, setBuildings] = useState<Bldg[]>([newBuilding(0)])
   const [moreCount, setMoreCount] = useState('1')
 
-  // Stage B3a: the overview photo for a new place, and for places that already exist.
+  // The overview photo for a new place, and for places that already exist.
   const [coverUrl, setCoverUrl] = useState('')
   const [coverUploading, setCoverUploading] = useState(false)
   const [coverMsg, setCoverMsg] = useState<string | null>(null)
@@ -479,8 +525,6 @@ export default function ListAPropertyPage() {
     }
   }
 
-  const cardBase = 'focus-ring flex min-h-20 w-full items-center gap-3 rounded-card border border-border bg-card p-4 text-left hover:bg-secondary'
-
   // One flat or house tile on a place card. Colour and a word both show the status.
   const tileFor = (u: UnitRow, e: EstateRow, oneE: string) => {
     const st = stateOf(u)
@@ -490,10 +534,10 @@ export default function ListAPropertyPage() {
         type="button"
         onClick={() => openPicker(u, e)}
         aria-label={`${cap(oneE)} ${u.unit_label}, ${TILE_META[st].label}. Tap to open`}
-        className={`focus-ring flex min-h-12 flex-col items-center justify-center rounded-button px-1 py-1 text-sm font-semibold ${TILE_META[st].cls}`}
+        className={`focus-ring flex min-h-14 flex-col items-center justify-center rounded-lg px-1 py-1.5 text-sm font-bold transition-transform active:scale-95 ${TILE_META[st].cls}`}
       >
         <span>{u.unit_label}</span>
-        <span className="text-[11px] font-normal leading-tight">{TILE_META[st].label}</span>
+        <span className="text-[11px] font-semibold leading-tight">{TILE_META[st].label}</span>
       </button>
     )
   }
@@ -504,7 +548,7 @@ export default function ListAPropertyPage() {
     const hasFloors = list.some((u) => u.floor_no !== null)
     if (!hasFloors) {
       return (
-        <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">
+        <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
           {list.slice(0, 120).map((u) => tileFor(u, e, oneE))}
           {list.length > 120 && <span className="px-1 py-1 text-xs text-muted-foreground">+{list.length - 120} more</span>}
         </div>
@@ -514,14 +558,14 @@ export default function ListAPropertyPage() {
     for (const u of list) byFloor.set(u.floor_no ?? 0, [...(byFloor.get(u.floor_no ?? 0) ?? []), u])
     const floors = [...byFloor.keys()].sort((a, b) => b - a)
     return (
-      <div className="space-y-2">
+      <div className="space-y-3">
         {floors.length >= 10 && (
           <label className="flex items-center gap-2 text-xs font-semibold text-foreground">
             Jump to floor
             <select
               defaultValue=""
               onChange={(ev) => { if (ev.target.value) jumpTo(ev.target.value) }}
-              className="min-h-11 rounded-button border border-border bg-card px-2 text-sm font-normal"
+              className="min-h-11 rounded-lg border-2 border-border bg-card px-2 text-sm font-normal"
             >
               <option value="" disabled>Choose</option>
               {floors.map((f) => <option key={f} value={`${prefix}-f${f}`}>{f === 0 ? 'Ground' : floorWord(f)}</option>)}
@@ -530,8 +574,8 @@ export default function ListAPropertyPage() {
         )}
         {floors.map((f) => (
           <div key={f} id={`${prefix}-f${f}`} className="scroll-mt-4">
-            <p className="mb-1 text-xs font-semibold text-muted-foreground">{floorWord(f)} floor</p>
-            <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-6">{(byFloor.get(f) ?? []).map((u) => tileFor(u, e, oneE))}</div>
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{f === 0 ? 'Ground floor' : `${floorWord(f)} floor`}</p>
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">{(byFloor.get(f) ?? []).map((u) => tileFor(u, e, oneE))}</div>
           </div>
         ))}
       </div>
@@ -553,305 +597,350 @@ export default function ListAPropertyPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6 p-4 sm:p-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">List a property</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Tell us what you are adding. You add photos and rent for each one after this.</p>
-      </div>
+    <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-8 pb-16">
+      <TrustHeader
+        eyebrow="Your listings"
+        title="List a property"
+        description="Tell us what you are adding. Nothing goes public until EboHomes has checked it."
+      />
 
       {choice === null && (
-        <section className="space-y-3" aria-label="What are you adding?">
-          <h2 className="text-lg font-bold text-foreground">What are you adding?</h2>
+        <>
+          <TrustPoints
+            items={[
+              { icon: ShieldCheck, text: 'Nothing goes public until EboHomes has reviewed it.' },
+              { icon: UserCheck, text: 'Each property is checked separately.' },
+              { icon: Lock, text: 'Your places stay private until you list one.' },
+            ]}
+          />
 
-          <Link href="/list-property" className={cardBase}>
-            <Home size={22} aria-hidden className="shrink-0 text-primary" />
-            <span className="flex-1">
-              <span className="block text-sm font-semibold text-foreground">One house or flat</span>
-              <span className="block text-xs text-muted-foreground">List it straight away.</span>
-            </span>
-            <ArrowRight size={16} aria-hidden className="text-muted-foreground" />
-          </Link>
+          <SectionCard title="What happens after you submit" subtitle="Every listing goes through the same steps.">
+            <StepList
+              steps={[
+                { title: 'You add the place', detail: 'Its name, an overview photo, and the flats or houses in it.' },
+                { title: 'You list each flat or house', detail: 'Each one gets its own photos, price and details.' },
+                { title: 'EboHomes checks ownership and inspects', detail: 'We review the evidence that you can let the property, and inspect it.' },
+                { title: 'It goes live once approved', detail: 'Only then can tenants see it and enquire.' },
+              ]}
+            />
+          </SectionCard>
 
-          <button type="button" onClick={() => { setChoice('building'); setMsg(null) }} className={cardBase}>
-            <Building2 size={22} aria-hidden className="shrink-0 text-primary" />
-            <span className="flex-1">
-              <span className="block text-sm font-semibold text-foreground">A building with flats or rooms</span>
-              <span className="block text-xs text-muted-foreground">A block, a lodge or a hostel.</span>
-            </span>
-            <ArrowRight size={16} aria-hidden className="text-muted-foreground" />
-          </button>
-
-          <button type="button" onClick={() => { setChoice('compound'); setMsg(null) }} className={cardBase}>
-            <Building2 size={22} aria-hidden className="shrink-0 text-primary" />
-            <span className="flex-1">
-              <span className="block text-sm font-semibold text-foreground">A compound with several buildings</span>
-              <span className="block text-xs text-muted-foreground">Building A, Building B and so on, in one place.</span>
-            </span>
-            <ArrowRight size={16} aria-hidden className="text-muted-foreground" />
-          </button>
-
-          <button type="button" onClick={() => { setChoice('houses'); setMsg(null) }} className={cardBase}>
-            <Trees size={22} aria-hidden className="shrink-0 text-primary" />
-            <span className="flex-1">
-              <span className="block text-sm font-semibold text-foreground">An estate of houses or duplexes</span>
-              <span className="block text-xs text-muted-foreground">Numbered 1, 2, 3 and so on.</span>
-            </span>
-            <ArrowRight size={16} aria-hidden className="text-muted-foreground" />
-          </button>
-        </section>
+          <SectionCard title="What are you adding?" ariaLabel="What are you adding?">
+            <ChoiceCard
+              href="/list-property"
+              icon={Home}
+              title="One house or flat"
+              detail="List it straight away."
+            />
+            <ChoiceCard
+              onClick={() => { setChoice('building'); setMsg(null) }}
+              icon={Building2}
+              title="A building with flats or rooms"
+              detail="A block, a lodge or a hostel."
+            />
+            <ChoiceCard
+              onClick={() => { setChoice('compound'); setMsg(null) }}
+              icon={Building2}
+              title="A compound with several buildings"
+              detail="Building A, Building B and so on, in one place."
+            />
+            <ChoiceCard
+              onClick={() => { setChoice('houses'); setMsg(null) }}
+              icon={Trees}
+              title="An estate of houses or duplexes"
+              detail="Numbered 1, 2, 3 and so on."
+            />
+          </SectionCard>
+        </>
       )}
 
       {msg && choice === null && (
-        <p role="status" className={`rounded-card border p-3 text-sm ${msg.ok ? 'border-success bg-success-soft text-success' : 'border-danger bg-danger-soft text-danger'}`}>
-          {msg.text}
-        </p>
+        <Notice tone={msg.ok ? 'success' : 'danger'} role="status">{msg.text}</Notice>
       )}
 
       {(choice === 'building' || choice === 'houses' || choice === 'compound') && (
-        <section className="space-y-4 rounded-card border border-border bg-card p-4" aria-label="Add a place">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold text-foreground">
-              {choice === 'building' ? 'Your building' : choice === 'compound' ? 'Your compound' : 'Your estate'}
-            </h2>
-            <button type="button" onClick={() => { setChoice(null); setMsg(null) }} className="focus-ring min-h-11 rounded-button px-3 text-sm font-semibold text-primary">Back</button>
-          </div>
-
-          <label className="block text-sm font-semibold text-foreground">
-            Name
-            <input className={`${input} mt-1 font-normal`} value={name} maxLength={120} onChange={(e) => setName(e.target.value)} placeholder="For example: Maker Man's Lodge" />
-          </label>
-
-          <label className="block text-sm font-semibold text-foreground">
-            Street or landmark <span className="font-normal text-muted-foreground">(optional)</span>
-            <input className={`${input} mt-1 font-normal`} value={address} maxLength={200} onChange={(e) => setAddress(e.target.value)} />
-          </label>
-
-          {/* Stage B3a: the photo tenants see first. */}
-          <div>
-            <p className="text-sm font-semibold text-foreground">Photo of the whole {wholeWord} *</p>
-            <p className="mb-2 text-xs text-muted-foreground">
-              Show the full {wholeWord} from outside, so tenants can see it before they pick a {one}.
-            </p>
-            {coverUrl ? (
-              <div>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={coverUrl} alt={`Overview of ${name || wholeWord}`} className="h-44 w-full rounded-lg bg-secondary object-contain" />
-                <button type="button" onClick={() => setCoverUrl('')} className="focus-ring mt-1 min-h-11 text-sm font-semibold text-destructive">
-                  Remove photo
-                </button>
-              </div>
-            ) : (
-              <label
-                htmlFor="cover-new"
-                className="block min-h-14 cursor-pointer rounded-lg border-2 border-dashed border-border p-5 text-center hover:bg-secondary focus-within:ring-2 focus-within:ring-primary"
-              >
-                <ImagePlus size={28} className="mx-auto mb-1 text-muted-foreground" aria-hidden />
-                <p className="text-sm font-semibold text-foreground">Tap to add the overview photo</p>
-                {coverUploading && (
-                  <p role="status" className="mt-2 flex items-center justify-center gap-2 text-sm text-primary">
-                    <Loader2 size={14} className="animate-spin" aria-hidden /> Uploading...
-                  </p>
-                )}
-                <input id="cover-new" type="file" accept="image/*" onChange={onPickCover} disabled={coverUploading} className="sr-only" />
-              </label>
-            )}
-            {coverMsg && <p role="alert" className="mt-2 text-sm font-medium text-danger">{coverMsg}</p>}
-          </div>
-
-          {choice === 'building' && (
-            <div className="space-y-3">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Stepper label="Floors above the ground" value={floors} onChange={setFloors} min={1} max={MAX_FLOORS} />
-                <Stepper label="Flats on each floor" value={perFloor} onChange={setPerFloor} min={1} max={MAX_PER_FLOOR} />
-              </div>
-
-              <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="focus-ring min-h-11 text-sm font-semibold text-primary underline">
-                {more ? 'Hide extra options' : 'Ground floor has flats, or floors are different?'}
+        <form
+          onSubmit={(e) => { e.preventDefault(); create() }}
+          noValidate
+          className="space-y-5"
+        >
+          <SectionCard
+            step={1}
+            title={choice === 'building' ? 'Your building' : choice === 'compound' ? 'Your compound' : 'Your estate'}
+            subtitle="Name the place and add a photo of the whole thing."
+          >
+            <div className="flex justify-end">
+              <button type="button" onClick={() => { setChoice(null); setMsg(null) }} className="focus-ring min-h-11 rounded-lg px-3 text-sm font-semibold text-primary">
+                Back
               </button>
-
-              {more && (
-                <div className="space-y-3 rounded-card border border-border bg-background p-3">
-                  <label className="flex min-h-11 items-center gap-3 text-sm text-foreground">
-                    <input type="checkbox" className="h-5 w-5" checked={hasGround} onChange={(e) => setHasGround(e.target.checked)} />
-                    The ground floor has flats too
-                  </label>
-                  {hasGround && (
-                    <Stepper label="Flats on the ground floor" value={groundStr} onChange={setGroundStr} min={0} max={MAX_PER_FLOOR} />
-                  )}
-                  <label className="flex min-h-11 items-center gap-3 text-sm text-foreground">
-                    <input type="checkbox" className="h-5 w-5" checked={differ} onChange={(e) => setDiffer(e.target.checked)} />
-                    Some floors have a different number of flats
-                  </label>
-                  {differ && floorsNum !== undefined && Number.isInteger(floorsNum) && floorsNum >= 1 && floorsNum <= MAX_FLOORS && (
-                    <div className="grid grid-cols-3 gap-2">
-                      {Array.from({ length: floorsNum }, (_, i) => (
-                        <label key={i} className="block text-xs text-muted-foreground">
-                          {floorWord(i + 1)} floor
-                          <input
-                            className={`${input} mt-1 text-foreground`}
-                            inputMode="numeric"
-                            value={floorCountsStr[i] ?? ''}
-                            placeholder={perFloor || '0'}
-                            onChange={(e) => {
-                              const next = [...floorCountsStr]
-                              next[i] = e.target.value.replace(/\D/g, '')
-                              setFloorCountsStr(next)
-                            }}
-                          />
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
             </div>
-          )}
 
-          {choice === 'compound' && (
-            <div className="space-y-3">
-              <p className="text-sm font-semibold text-foreground">Your buildings</p>
+            <div>
+              <label htmlFor="place-name" className="mb-2 block text-sm font-semibold text-foreground">Name</label>
+              <input
+                id="place-name"
+                className={input}
+                value={name}
+                maxLength={120}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="For example: Maker Man's Lodge"
+              />
+            </div>
 
-              {buildings.map((b, i) => (
-                <div key={i} className="space-y-3 rounded-card border border-border bg-background p-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-semibold text-foreground">Building {letterOf(i)}</p>
-                    {buildings.length > 1 && (
-                      <button type="button" onClick={() => removeBuilding(i)} className="focus-ring min-h-11 rounded-button px-3 text-sm font-semibold text-destructive">
-                        Remove
-                      </button>
+            <div>
+              <label htmlFor="place-address" className="mb-2 block text-sm font-semibold text-foreground">
+                Street or landmark <span className="font-normal text-muted-foreground">(optional)</span>
+              </label>
+              <input
+                id="place-address"
+                className={input}
+                value={address}
+                maxLength={200}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+            </div>
+
+            {/* The photo tenants see first. */}
+            <div>
+              <p className="text-sm font-semibold text-foreground">Photo of the whole {wholeWord} *</p>
+              <p className="mb-3 mt-1 text-xs leading-relaxed text-muted-foreground">
+                Show the full {wholeWord} from outside, so tenants can see it before they pick a {one}.
+              </p>
+              {coverUrl ? (
+                <div className="overflow-hidden rounded-card border-2 border-success/40 bg-secondary">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={coverUrl} alt={`Overview of ${name || wholeWord}`} className="h-48 w-full object-contain" />
+                  <div className="flex items-center justify-between gap-3 border-t border-border bg-card px-4 py-2">
+                    <span className="text-sm font-semibold text-success">Photo added</span>
+                    <button type="button" onClick={() => setCoverUrl('')} className="focus-ring min-h-11 text-sm font-semibold text-destructive">
+                      Remove photo
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <label
+                  htmlFor="cover-new"
+                  className="flex min-h-[120px] cursor-pointer flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-primary/30 bg-primary/[0.03] p-5 text-center transition-colors hover:border-primary hover:bg-primary/[0.06] focus-within:ring-4 focus-within:ring-primary/20"
+                >
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-rest">
+                    <ImagePlus size={20} aria-hidden />
+                  </span>
+                  <span className="text-sm font-bold text-foreground">Tap to add the overview photo</span>
+                  <span className="text-xs text-muted-foreground">JPG or PNG, under 10MB</span>
+                  {coverUploading && (
+                    <span role="status" className="flex items-center justify-center gap-2 text-sm font-semibold text-primary">
+                      <Loader2 size={14} className="animate-spin" aria-hidden /> Uploading...
+                    </span>
+                  )}
+                  <input id="cover-new" type="file" accept="image/*" onChange={onPickCover} disabled={coverUploading} className="sr-only" />
+                </label>
+              )}
+              {coverMsg && <p role="alert" className="mt-2 text-sm font-medium text-danger">{coverMsg}</p>}
+            </div>
+          </SectionCard>
+
+          <SectionCard step={2} title="The flats or houses" subtitle="Tell us how many there are. We number them for you.">
+            {choice === 'building' && (
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Stepper label="Floors above the ground" value={floors} onChange={setFloors} min={1} max={MAX_FLOORS} />
+                  <Stepper label="Flats on each floor" value={perFloor} onChange={setPerFloor} min={1} max={MAX_PER_FLOOR} />
+                </div>
+
+                <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="focus-ring min-h-11 text-sm font-semibold text-primary underline underline-offset-4">
+                  {more ? 'Hide extra options' : 'Ground floor has flats, or floors are different?'}
+                </button>
+
+                {more && (
+                  <div className="space-y-4 rounded-card border border-border bg-background p-4">
+                    <label className="flex min-h-11 items-center gap-3 text-sm text-foreground">
+                      <input type="checkbox" className="h-5 w-5 accent-primary" checked={hasGround} onChange={(e) => setHasGround(e.target.checked)} />
+                      The ground floor has flats too
+                    </label>
+                    {hasGround && (
+                      <Stepper label="Flats on the ground floor" value={groundStr} onChange={setGroundStr} min={0} max={MAX_PER_FLOOR} />
+                    )}
+                    <label className="flex min-h-11 items-center gap-3 text-sm text-foreground">
+                      <input type="checkbox" className="h-5 w-5 accent-primary" checked={differ} onChange={(e) => setDiffer(e.target.checked)} />
+                      Some floors have a different number of flats
+                    </label>
+                    {differ && floorsNum !== undefined && Number.isInteger(floorsNum) && floorsNum >= 1 && floorsNum <= MAX_FLOORS && (
+                      <div className="grid grid-cols-3 gap-2">
+                        {Array.from({ length: floorsNum }, (_, i) => (
+                          <label key={i} className="block text-xs text-muted-foreground">
+                            {floorWord(i + 1)} floor
+                            <input
+                              className={`${input} mt-1 min-h-11 text-foreground`}
+                              inputMode="numeric"
+                              value={floorCountsStr[i] ?? ''}
+                              placeholder={perFloor || '0'}
+                              onChange={(e) => {
+                                const next = [...floorCountsStr]
+                                next[i] = e.target.value.replace(/\D/g, '')
+                                setFloorCountsStr(next)
+                              }}
+                            />
+                          </label>
+                        ))}
+                      </div>
                     )}
                   </div>
-                  <label className="block text-sm font-semibold text-foreground">
-                    Name
-                    <input
-                      className={`${input} mt-1 font-normal`}
-                      value={b.name}
-                      maxLength={60}
-                      onChange={(e) => updateBuilding(i, { name: e.target.value })}
-                    />
-                  </label>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <Stepper label="Floors above the ground" value={b.floors} onChange={(v) => updateBuilding(i, { floors: v })} min={1} max={MAX_FLOORS} />
-                    <Stepper label="Flats on each floor" value={b.perFloor} onChange={(v) => updateBuilding(i, { perFloor: v })} min={1} max={MAX_PER_FLOOR} />
-                  </div>
-                  <Stepper label="Flats on the ground floor (0 if none)" value={b.ground} onChange={(v) => updateBuilding(i, { ground: v })} min={0} max={MAX_PER_FLOOR} />
-                </div>
-              ))}
-
-              <div className="space-y-2 rounded-card border border-dashed border-border p-3">
-                <button
-                  type="button"
-                  onClick={() => addBuildings(1)}
-                  disabled={buildings.length >= MAX_BUILDINGS}
-                  className="focus-ring min-h-11 w-full rounded-button border border-primary bg-card px-4 text-sm font-semibold text-primary disabled:opacity-50"
-                >
-                  Add a building like {buildings[buildings.length - 1]?.name.trim() || `Building ${letterOf(buildings.length - 1)}`}
-                </button>
-                <Stepper label="Or add several at once" value={moreCount} onChange={setMoreCount} min={1} max={10} />
-                <button
-                  type="button"
-                  onClick={() => addBuildings(Math.max(1, Number.parseInt(moreCount, 10) || 1))}
-                  disabled={buildings.length >= MAX_BUILDINGS}
-                  className="focus-ring min-h-11 w-full rounded-button border border-border bg-card px-4 text-sm font-semibold text-foreground disabled:opacity-50"
-                >
-                  Add {Math.max(1, Number.parseInt(moreCount, 10) || 1)} more like the last one
-                </button>
+                )}
               </div>
-            </div>
-          )}
+            )}
 
-          {choice === 'houses' && (
-            <div className="space-y-3">
-              <Stepper label="How many houses?" value={count} onChange={setCount} min={1} max={300} />
-              <label className="block text-sm font-semibold text-foreground">
-                Street or phase <span className="font-normal text-muted-foreground">(optional)</span>
-                <input className={`${input} mt-1 font-normal`} value={groupLabel} maxLength={60} onChange={(e) => setGroupLabel(e.target.value)} placeholder="Phase 1" />
-              </label>
-            </div>
-          )}
+            {choice === 'compound' && (
+              <div className="space-y-4">
+                {buildings.map((b, i) => (
+                  <div key={i} className="space-y-4 rounded-card border border-border bg-background p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-sm font-bold text-foreground">Building {letterOf(i)}</p>
+                      {buildings.length > 1 && (
+                        <button type="button" onClick={() => removeBuilding(i)} className="focus-ring min-h-11 rounded-lg px-3 text-sm font-semibold text-destructive">
+                          Remove
+                        </button>
+                      )}
+                    </div>
+                    <div>
+                      <label htmlFor={`bname-${i}`} className="mb-2 block text-sm font-semibold text-foreground">Name</label>
+                      <input
+                        id={`bname-${i}`}
+                        className={input}
+                        value={b.name}
+                        maxLength={60}
+                        onChange={(e) => updateBuilding(i, { name: e.target.value })}
+                      />
+                    </div>
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <Stepper label="Floors above the ground" value={b.floors} onChange={(v) => updateBuilding(i, { floors: v })} min={1} max={MAX_FLOORS} />
+                      <Stepper label="Flats on each floor" value={b.perFloor} onChange={(v) => updateBuilding(i, { perFloor: v })} min={1} max={MAX_PER_FLOOR} />
+                    </div>
+                    <Stepper label="Flats on the ground floor (0 if none)" value={b.ground} onChange={(v) => updateBuilding(i, { ground: v })} min={0} max={MAX_PER_FLOOR} />
+                  </div>
+                ))}
 
-          <div className="rounded-card border border-border bg-background p-3" aria-live="polite">
-            {buildError ? (
-              <p className="text-xs text-muted-foreground">{buildError}</p>
-            ) : choice === 'compound' ? (
-              <>
-                <p className="text-sm font-semibold text-foreground">
-                  That makes {plural(buildings.length, 'building', 'buildings')} and {plural(unitCount, 'flat', 'flats')}.{' '}
-                  <span className="font-normal text-muted-foreground">Flats are named A-1A, A-1B, B-1A and so on.</span>
-                </p>
-                <ul className="mt-2 space-y-1">
-                  {buildings.map((b, i) => {
-                    const n = units.filter((u) => u.group_label === b.name.trim().slice(0, 60)).length
-                    return (
-                      <li key={i} className="text-xs text-muted-foreground">
-                        <span className="font-semibold text-foreground">{b.name.trim()}</span>: {plural(n, 'flat', 'flats')}
-                      </li>
-                    )
-                  })}
-                </ul>
-              </>
-            ) : (
-              <>
-                <p className="text-sm font-semibold text-foreground">
-                  That makes {plural(unitCount, one, many)}.{' '}
-                  <span className="font-normal text-muted-foreground">
-                    {choice === 'building' ? 'We number them 1A, 1B, 2A and so on.' : `We number them 1 to ${unitCount}.`}
-                  </span>
-                </p>
-                <div className="mt-2 space-y-1.5">
-                  {previewRows.map((row, i) => (
-                    <div key={i}>
-                      {previewMore && kind === 'block' && i === 2 && <p className="py-0.5 pl-12 text-xs text-muted-foreground">...</p>}
-                      <div className="flex items-start gap-2">
-                        {row.label !== '' && <span className="w-10 shrink-0 pt-1.5 text-xs text-muted-foreground">{row.label}</span>}
-                        <div className="flex flex-wrap gap-1.5">
-                          {row.tiles.map((t) => (
-                            <span key={t} className="rounded-chip bg-secondary px-2.5 py-1 text-xs font-semibold text-primary">{t}</span>
-                          ))}
-                          {kind !== 'block' && previewMore && <span className="px-1 py-1 text-xs text-muted-foreground">... to {units[units.length - 1]?.unit_label}</span>}
+                <div className="space-y-3 rounded-card border border-dashed border-primary/30 p-4">
+                  <button
+                    type="button"
+                    onClick={() => addBuildings(1)}
+                    disabled={buildings.length >= MAX_BUILDINGS}
+                    className="focus-ring min-h-12 w-full rounded-lg border-2 border-primary bg-card px-4 text-sm font-bold text-primary disabled:opacity-50"
+                  >
+                    Add a building like {buildings[buildings.length - 1]?.name.trim() || `Building ${letterOf(buildings.length - 1)}`}
+                  </button>
+                  <Stepper label="Or add several at once" value={moreCount} onChange={setMoreCount} min={1} max={10} />
+                  <button
+                    type="button"
+                    onClick={() => addBuildings(Math.max(1, Number.parseInt(moreCount, 10) || 1))}
+                    disabled={buildings.length >= MAX_BUILDINGS}
+                    className="focus-ring min-h-12 w-full rounded-lg border-2 border-border bg-card px-4 text-sm font-semibold text-foreground disabled:opacity-50"
+                  >
+                    Add {Math.max(1, Number.parseInt(moreCount, 10) || 1)} more like the last one
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {choice === 'houses' && (
+              <div className="space-y-4">
+                <Stepper label="How many houses?" value={count} onChange={setCount} min={1} max={300} />
+                <div>
+                  <label htmlFor="phase" className="mb-2 block text-sm font-semibold text-foreground">
+                    Street or phase <span className="font-normal text-muted-foreground">(optional)</span>
+                  </label>
+                  <input id="phase" className={input} value={groupLabel} maxLength={60} onChange={(e) => setGroupLabel(e.target.value)} placeholder="Phase 1" />
+                </div>
+              </div>
+            )}
+
+            <div className="rounded-card border border-border bg-background p-4" aria-live="polite">
+              {buildError ? (
+                <p className="text-sm text-muted-foreground">{buildError}</p>
+              ) : choice === 'compound' ? (
+                <>
+                  <p className="text-sm font-bold text-foreground">
+                    That makes {plural(buildings.length, 'building', 'buildings')} and {plural(unitCount, 'flat', 'flats')}.{' '}
+                    <span className="font-normal text-muted-foreground">Flats are named A-1A, A-1B, B-1A and so on.</span>
+                  </p>
+                  <ul className="mt-2 space-y-1">
+                    {buildings.map((b, i) => {
+                      const n = units.filter((u) => u.group_label === b.name.trim().slice(0, 60)).length
+                      return (
+                        <li key={i} className="text-xs text-muted-foreground">
+                          <span className="font-semibold text-foreground">{b.name.trim()}</span>: {plural(n, 'flat', 'flats')}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm font-bold text-foreground">
+                    That makes {plural(unitCount, one, many)}.{' '}
+                    <span className="font-normal text-muted-foreground">
+                      {choice === 'building' ? 'We number them 1A, 1B, 2A and so on.' : `We number them 1 to ${unitCount}.`}
+                    </span>
+                  </p>
+                  <div className="mt-3 space-y-2">
+                    {previewRows.map((row, i) => (
+                      <div key={i}>
+                        {previewMore && kind === 'block' && i === 2 && <p className="py-0.5 pl-12 text-xs text-muted-foreground">...</p>}
+                        <div className="flex items-start gap-2">
+                          {row.label !== '' && <span className="w-12 shrink-0 pt-1.5 text-xs text-muted-foreground">{row.label}</span>}
+                          <div className="flex flex-wrap gap-1.5">
+                            {row.tiles.map((t) => (
+                              <span key={t} className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">{t}</span>
+                            ))}
+                            {kind !== 'block' && previewMore && <span className="px-1 py-1 text-xs text-muted-foreground">... to {units[units.length - 1]?.unit_label}</span>}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
+          </SectionCard>
 
-          <button
-            type="button"
-            onClick={create}
-            disabled={saving || coverUploading}
-            className="focus-ring min-h-12 w-full rounded-button bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-50"
-          >
-            {saving ? 'Saving...' : 'Save this place'}
-          </button>
-          {msg && !msg.ok && (
-            <p role="alert" className="rounded-card border border-danger bg-danger-soft p-3 text-sm text-danger">{msg.text}</p>
-          )}
-          <p className="text-xs text-muted-foreground">You do not have to list every {one} today. Nothing goes public until you list one and EboHomes reviews it.</p>
-        </section>
+          {msg && !msg.ok && <Notice tone="danger" role="alert">{msg.text}</Notice>}
+
+          <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 space-y-2 border-t border-border bg-card/95 px-4 py-4 shadow-[0_-8px_24px_-12px_rgba(10,46,26,0.2)] backdrop-blur md:bottom-0">
+            <button
+              type="submit"
+              disabled={saving || coverUploading}
+              className="focus-ring min-h-14 w-full rounded-lg bg-primary text-base font-bold text-primary-foreground shadow-rest transition hover:bg-primary/90 active:scale-[0.99] disabled:opacity-50"
+            >
+              {saving ? 'Saving...' : 'Save this place'}
+            </button>
+            <p className="text-center text-xs text-muted-foreground">
+              You do not have to list every {one} today. Nothing goes public until you list one and EboHomes reviews it.
+            </p>
+          </div>
+        </form>
       )}
 
-      <section className="space-y-3" aria-label="Your places">
+      <section className="space-y-4" aria-label="Your places">
         <h2 className="text-lg font-bold text-foreground">Your places</h2>
         {loading && <p className="text-sm text-muted-foreground">Loading...</p>}
-        {loadError && <p className="text-sm text-danger">Could not load your places. Refresh the page.</p>}
+        {loadError && <Notice tone="danger" role="alert">Could not load your places. Refresh the page.</Notice>}
         {!loading && !loadError && ownEstates.length === 0 && (
-          <p className="rounded-card border border-border bg-card p-4 text-sm text-muted-foreground">Nothing here yet. Choose what you are adding above.</p>
+          <div className="rounded-card border border-dashed border-border bg-card p-6 text-center">
+            <p className="text-sm font-bold text-foreground">Nothing here yet</p>
+            <p className="mt-1 text-sm text-muted-foreground">Choose what you are adding above to get started.</p>
+          </div>
         )}
 
         {viewUnit && (
-          <div ref={panelRef} role="dialog" aria-label={`${cap(viewUnit.noun)} ${viewUnit.label}`} className="space-y-3 rounded-card border-2 border-primary bg-card p-4">
+          <div ref={panelRef} role="dialog" aria-label={`${cap(viewUnit.noun)} ${viewUnit.label}`} className="space-y-4 rounded-card border-2 border-primary bg-card p-5 shadow-rest">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-base font-bold text-foreground">{cap(viewUnit.noun)} {viewUnit.label}</p>
                 <p className="text-xs text-muted-foreground">{viewUnit.estateName}</p>
               </div>
-              <button type="button" onClick={closePicker} className="focus-ring min-h-11 shrink-0 rounded-button px-3 text-sm font-semibold text-primary">Close</button>
+              <button type="button" onClick={closePicker} className="focus-ring min-h-11 shrink-0 rounded-lg px-3 text-sm font-semibold text-primary">Close</button>
             </div>
-            <p className={`inline-block rounded-chip px-2.5 py-1 text-xs font-semibold ${TILE_META[viewUnit.state].cls}`}>{TILE_META[viewUnit.state].label}</p>
-            <p className="text-xs text-muted-foreground">
+            <p className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${TILE_META[viewUnit.state].cls}`}>{TILE_META[viewUnit.state].label}</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">
               {viewUnit.state === 'live' && 'Tenants can see and apply for this one.'}
               {viewUnit.state === 'waiting' && 'EboHomes is reviewing it. Tenants see it once it is live.'}
               {viewUnit.state === 'reserved' && 'A tenant has reserved it. It stays reserved until the handover is done.'}
@@ -860,11 +949,11 @@ export default function ListAPropertyPage() {
               {viewUnit.state === 'attention' && 'This listing was rejected or suspended. Open it to see why.'}
               {viewUnit.state === 'listed' && 'This one has a listing.'}
             </p>
-            <Link href={`/dashboard/edit/${viewUnit.listingId}`} className="focus-ring flex min-h-12 w-full items-center justify-center rounded-button bg-primary px-4 text-sm font-bold text-primary-foreground">
+            <Link href={`/dashboard/edit/${viewUnit.listingId}`} className="focus-ring flex min-h-12 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground shadow-rest">
               Edit listing
             </Link>
             {(viewUnit.state === 'live' || viewUnit.state === 'reserved') && (
-              <Link href={`/listing/${viewUnit.listingId}`} className="focus-ring flex min-h-12 w-full items-center justify-center rounded-button border border-border bg-card px-4 text-sm font-semibold text-primary">
+              <Link href={`/listing/${viewUnit.listingId}`} className="focus-ring flex min-h-12 w-full items-center justify-center rounded-lg border-2 border-border bg-card px-4 text-sm font-semibold text-primary">
                 View as a tenant sees it
               </Link>
             )}
@@ -872,13 +961,13 @@ export default function ListAPropertyPage() {
         )}
 
         {pickUnit && (
-          <div ref={panelRef} role="dialog" aria-label={`${cap(pickUnit.noun)} ${pickUnit.label}`} className="space-y-3 rounded-card border-2 border-primary bg-card p-4">
+          <div ref={panelRef} role="dialog" aria-label={`${cap(pickUnit.noun)} ${pickUnit.label}`} className="space-y-4 rounded-card border-2 border-primary bg-card p-5 shadow-rest">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-base font-bold text-foreground">{cap(pickUnit.noun)} {pickUnit.label}</p>
                 <p className="text-xs text-muted-foreground">{pickUnit.estateName}</p>
               </div>
-              <button type="button" onClick={closePicker} className="focus-ring min-h-11 shrink-0 rounded-button px-3 text-sm font-semibold text-primary">Close</button>
+              <button type="button" onClick={closePicker} className="focus-ring min-h-11 shrink-0 rounded-lg px-3 text-sm font-semibold text-primary">Close</button>
             </div>
 
             {!showAttach && (
@@ -886,20 +975,20 @@ export default function ListAPropertyPage() {
                 {pickUnit.hasCover ? (
                   <Link
                     href={`/list-property?unit=${pickUnit.id}`}
-                    className="focus-ring flex min-h-12 w-full items-center justify-center rounded-button bg-primary px-4 text-sm font-bold text-primary-foreground"
+                    className="focus-ring flex min-h-12 w-full items-center justify-center rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground shadow-rest"
                   >
                     List this {pickUnit.noun}
                   </Link>
                 ) : (
-                  <p role="status" className="rounded-card border border-border bg-background p-3 text-sm text-foreground">
+                  <Notice tone="info" role="status">
                     Add an overview photo of {pickUnit.estateName} first. Find it on the place card below, then tap this {pickUnit.noun} again.
-                  </p>
+                  </Notice>
                 )}
                 {pickUnit.hasCover && attachable.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setShowAttach(true)}
-                    className="focus-ring min-h-11 w-full rounded-button border border-border bg-card px-4 text-sm font-semibold text-primary"
+                    className="focus-ring min-h-12 w-full rounded-lg border-2 border-border bg-card px-4 text-sm font-semibold text-primary"
                   >
                     Use a listing I already made
                   </button>
@@ -909,7 +998,7 @@ export default function ListAPropertyPage() {
 
             {showAttach && (
               <>
-                <p className="text-xs text-muted-foreground">Choose the listing for this {pickUnit.noun}.</p>
+                <p className="text-sm text-muted-foreground">Choose the listing for this {pickUnit.noun}.</p>
                 <div className="space-y-2">
                   {attachable.map((l) => (
                     <button
@@ -917,9 +1006,9 @@ export default function ListAPropertyPage() {
                       type="button"
                       onClick={() => setPickListingId(l.id)}
                       aria-pressed={pickListingId === l.id}
-                      className={`focus-ring w-full rounded-button border px-3 py-2 text-left ${pickListingId === l.id ? 'border-primary bg-secondary' : 'border-border bg-card'}`}
+                      className={`focus-ring w-full rounded-lg border-2 px-4 py-3 text-left transition-colors ${pickListingId === l.id ? 'border-primary bg-primary/5' : 'border-border bg-card hover:border-primary/40'}`}
                     >
-                      <span className="block text-sm font-semibold text-foreground">{listingName(l)}</span>
+                      <span className="block text-sm font-bold text-foreground">{listingName(l)}</span>
                       <span className="block text-xs text-muted-foreground">
                         {l.location_text ? `${l.location_text} · ` : ''}{l.status ?? 'status unknown'}
                       </span>
@@ -928,20 +1017,18 @@ export default function ListAPropertyPage() {
                 </div>
 
                 {attachMsg && (
-                  <p role="alert" className={`rounded-card border p-3 text-sm ${attachMsg.ok ? 'border-success bg-success-soft text-success' : 'border-danger bg-danger-soft text-danger'}`}>
-                    {attachMsg.text}
-                  </p>
+                  <Notice tone={attachMsg.ok ? 'success' : 'danger'} role="alert">{attachMsg.text}</Notice>
                 )}
 
                 <button
                   type="button"
                   onClick={attach}
                   disabled={attaching || !pickListingId}
-                  className="focus-ring min-h-12 w-full rounded-button bg-primary px-4 text-sm font-bold text-primary-foreground disabled:opacity-50"
+                  className="focus-ring min-h-12 w-full rounded-lg bg-primary px-4 text-sm font-bold text-primary-foreground shadow-rest disabled:opacity-50"
                 >
                   {attaching ? 'Attaching...' : 'Use this listing here'}
                 </button>
-                <button type="button" onClick={() => setShowAttach(false)} className="focus-ring min-h-11 w-full rounded-button px-4 text-sm font-semibold text-primary">Back</button>
+                <button type="button" onClick={() => setShowAttach(false)} className="focus-ring min-h-11 w-full rounded-lg px-4 text-sm font-semibold text-primary">Back</button>
               </>
             )}
           </div>
@@ -959,68 +1046,72 @@ export default function ListAPropertyPage() {
             : []
 
           return (
-            <div key={e.id} className="rounded-card border border-border bg-card p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <p className="font-semibold text-foreground">{e.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {isCompound ? `Compound with ${plural(buildingNames.length, 'building', 'buildings')}` : (KIND_LABEL[e.kind] ?? e.kind)}
-                    {e.address_text ? `, ${e.address_text}` : ''}
-                  </p>
+            <div key={e.id} className="overflow-hidden rounded-card border border-border bg-card shadow-rest">
+              <div className="p-5">
+                <p className="text-base font-bold text-foreground">{e.name}</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {isCompound ? `Compound with ${plural(buildingNames.length, 'building', 'buildings')}` : (KIND_LABEL[e.kind] ?? e.kind)}
+                  {e.address_text ? `, ${e.address_text}` : ''}
+                </p>
+                <p className="mt-3 rounded-lg bg-secondary px-3 py-2 text-sm font-semibold text-foreground">{summaryOf(us, oneE, manyE)}</p>
+                <div className="mt-3 flex flex-wrap gap-x-5">
+                  <Link href={`/estate/${e.id}`} className="focus-ring inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+                    View {isCompound ? 'compound' : e.kind === 'estate' ? 'estate' : e.kind === 'hostel' ? 'hostel' : 'building'} in 3D <ArrowRight size={14} aria-hidden />
+                  </Link>
+                  <Link href={`/dashboard/estates/${e.id}/style`} className="focus-ring inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+                    Name and style <ArrowRight size={14} aria-hidden />
+                  </Link>
                 </div>
               </div>
-              <p className="mt-2 text-sm font-semibold text-foreground">{summaryOf(us, oneE, manyE)}</p>
-              <div className="flex flex-wrap gap-x-4">
-                <Link href={`/estate/${e.id}`} className="focus-ring inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
-                  View {isCompound ? 'compound' : e.kind === 'estate' ? 'estate' : e.kind === 'hostel' ? 'hostel' : 'building'} in 3D <ArrowRight size={14} aria-hidden />
-                </Link>
-                <Link href={`/dashboard/estates/${e.id}/style`} className="focus-ring inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
-                  Name and style <ArrowRight size={14} aria-hidden />
-                </Link>
-              </div>
 
-              {/* Stage B3a: the overview photo, or the way to add it. */}
-              {e.cover_photo_url ? (
-                <div className="mt-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={e.cover_photo_url} alt={`Overview of ${e.name}`} className="h-36 w-full rounded-lg bg-secondary object-contain" />
-                  <label htmlFor={`cover-${e.id}`} className="focus-ring mt-1 inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">
-                    {busy ? 'Uploading...' : 'Change overview photo'}
+              {/* The overview photo, or the way to add it. */}
+              <div className="border-t border-border p-5">
+                {e.cover_photo_url ? (
+                  <div>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={e.cover_photo_url} alt={`Overview of ${e.name}`} className="h-40 w-full rounded-lg bg-secondary object-contain" />
+                    <label htmlFor={`cover-${e.id}`} className="focus-ring mt-2 inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-primary">
+                      {busy ? 'Uploading...' : 'Change overview photo'}
+                      <input id={`cover-${e.id}`} type="file" accept="image/*" onChange={(ev) => onCardCover(e.id, ev)} disabled={busy} className="sr-only" />
+                    </label>
+                  </div>
+                ) : (
+                  <label
+                    htmlFor={`cover-${e.id}`}
+                    className="flex min-h-[96px] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed border-primary/40 bg-primary/[0.03] p-4 text-center transition-colors hover:border-primary hover:bg-primary/[0.06] focus-within:ring-4 focus-within:ring-primary/20"
+                  >
+                    <ImagePlus size={24} className="text-primary" aria-hidden />
+                    <span className="text-sm font-bold text-foreground">{busy ? 'Uploading...' : 'Add an overview photo of the whole place'}</span>
+                    <span className="text-xs text-muted-foreground">Needed before you can list a {oneE} here.</span>
                     <input id={`cover-${e.id}`} type="file" accept="image/*" onChange={(ev) => onCardCover(e.id, ev)} disabled={busy} className="sr-only" />
                   </label>
-                </div>
-              ) : (
-                <label
-                  htmlFor={`cover-${e.id}`}
-                  className="mt-3 block min-h-14 cursor-pointer rounded-lg border-2 border-dashed border-primary p-4 text-center hover:bg-secondary focus-within:ring-2 focus-within:ring-primary"
-                >
-                  <ImagePlus size={24} className="mx-auto mb-1 text-primary" aria-hidden />
-                  <p className="text-sm font-semibold text-foreground">{busy ? 'Uploading...' : 'Add an overview photo of the whole place'}</p>
-                  <p className="text-xs text-muted-foreground">Needed before you can list a {oneE} here.</p>
-                  <input id={`cover-${e.id}`} type="file" accept="image/*" onChange={(ev) => onCardCover(e.id, ev)} disabled={busy} className="sr-only" />
-                </label>
-              )}
-              {cardMsg && cardMsg.id === e.id && <p role="alert" className="mt-2 text-sm font-medium text-danger">{cardMsg.text}</p>}
+                )}
+                {cardMsg && cardMsg.id === e.id && <p role="alert" className="mt-2 text-sm font-medium text-danger">{cardMsg.text}</p>}
+              </div>
 
-              {isCompound ? (
-                <div className="mt-3 space-y-2">
-                  {buildingNames.map((bn, bi) => {
-                    const inB = us.filter((u) => ((u.group_label ?? '').trim() || 'Other') === bn)
-                    const listed = inB.filter((u) => u.listing_id).length
-                    return (
-                      <details key={bn} open={buildingNames.length <= 2 || bi === 0} className="rounded-lg border border-border bg-background p-3">
-                        <summary className="focus-ring cursor-pointer text-sm font-semibold text-foreground">
-                          {bn} <span className="font-normal text-muted-foreground">· {plural(inB.length, oneE, manyE)}, {listed} listed</span>
-                        </summary>
-                        <div className="mt-3">{unitsView(inB, e, oneE, `${e.id}-b${bi}`)}</div>
-                      </details>
-                    )
-                  })}
-                </div>
-              ) : (
-                <div className="mt-3">{unitsView(us, e, oneE, e.id)}</div>
-              )}
-              <p className="mt-3 text-xs text-muted-foreground">Dashed: not listed, tap to list it. Green: live. Amber: in review. Grey: rented.</p>
+              <div className="border-t border-border p-5">
+                {isCompound ? (
+                  <div className="space-y-3">
+                    {buildingNames.map((bn, bi) => {
+                      const inB = us.filter((u) => ((u.group_label ?? '').trim() || 'Other') === bn)
+                      const listed = inB.filter((u) => u.listing_id).length
+                      return (
+                        <details key={bn} open={buildingNames.length <= 2 || bi === 0} className="rounded-lg border border-border bg-background p-4">
+                          <summary className="focus-ring min-h-11 cursor-pointer text-sm font-bold text-foreground">
+                            {bn} <span className="font-normal text-muted-foreground">· {plural(inB.length, oneE, manyE)}, {listed} listed</span>
+                          </summary>
+                          <div className="mt-3">{unitsView(inB, e, oneE, `${e.id}-b${bi}`)}</div>
+                        </details>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <div>{unitsView(us, e, oneE, e.id)}</div>
+                )}
+                <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+                  Dashed: not listed, tap to list it. Green: live. Amber: in review. Grey: rented.
+                </p>
+              </div>
             </div>
           )
         })}
@@ -1032,4 +1123,4 @@ export default function ListAPropertyPage() {
       </section>
     </div>
   )
-                  }
+}
