@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { LegalLayout, LegalSection } from '@/components/legal-layout'
+import { EBOHOMES_EMAIL } from '@/lib/contact'
 
 export const metadata: Metadata = {
   title: 'Cookie Policy',
@@ -19,7 +20,7 @@ const TOC = [
 
 export default function CookiePolicyPage() {
   return (
-    <LegalLayout title="Cookie Policy" activeHref="/cookies" toc={TOC}>
+    <LegalLayout title="Cookie Policy" activeHref="/cookies" lastUpdated="3 December 2026" toc={TOC}>
       <p className="text-body text-foreground/85 leading-relaxed">
         This Cookie Policy explains how EboHomes uses cookies and similar
         technologies when you visit our website or use our platform.
@@ -37,7 +38,7 @@ export default function CookiePolicyPage() {
         <ul className="list-disc pl-5 space-y-2">
           <li><strong>Essential cookies</strong> &mdash; required for core functionality such as logging in and keeping you signed in.</li>
           <li><strong>Functional cookies</strong> &mdash; remember preferences such as dark mode or saved searches.</li>
-          <li><strong>Analytics cookies</strong> &mdash; help us understand how the platform is used so we can improve it.</li>
+          <li><strong>Visitor statistics</strong> &mdash; we use Vercel Analytics to count visits and see which pages are used. It is designed to work without cookies and without following you across other websites.</li>
         </ul>
       </LegalSection>
 
@@ -51,10 +52,10 @@ export default function CookiePolicyPage() {
 
       <LegalSection id="third-party" number="4" title="Third-Party Cookies">
         <p>
-          Some cookies may be set by third-party analytics providers we
-          use to understand platform usage. [TO CONFIRM &mdash; name the
-          specific analytics provider once finalized, e.g. Vercel
-          Analytics.]
+          We do not use advertising cookies and we do not run session
+          recording tools. If you choose &quot;Continue with Google&quot;, or open
+          a map, Google or OpenStreetMap may set their own cookies or
+          receive your IP address under their own policies.
         </p>
       </LegalSection>
 
@@ -79,6 +80,10 @@ export default function CookiePolicyPage() {
           Questions about this Cookie Policy can be sent via WhatsApp at{' '}
           <a href="https://wa.me/2349169069445" className="font-medium text-primary underline underline-offset-2">
             +234 916 906 9445
+          </a>{' '}
+          or by email to{' '}
+          <a href={`mailto:${EBOHOMES_EMAIL}`} className="font-medium text-primary underline underline-offset-2">
+            {EBOHOMES_EMAIL}
           </a>.
         </p>
       </LegalSection>
