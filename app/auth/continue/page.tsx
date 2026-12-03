@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { Check, Home as HomeIcon, Loader2, User } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { safeNextPath } from '@/lib/tenant-verification'
+import { TERMS_VERSION } from '@/lib/legal'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { Button } from '@/components/ui/button'
 
@@ -17,6 +18,8 @@ import { Button } from '@/components/ui/button'
 //   a new tenant is offered ID verification (they can skip it).
 // Only paths inside EboHomes are accepted for ?next=.
 // Only EboHomes can mark an account verified, so new profiles always start unverified.
+// New (legal): a brand new Google account must also tick "I am 18 or older" and "I agree to the Terms and Privacy Policy"
+// on that same screen. The time and version of the agreement are saved on the account before the profile is created.
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
@@ -48,6 +51,8 @@ function Continue() {
   const [role, setRole] = useState<Role | ''>('')
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [ageConfirmed, setAgeConfirmed] = useState(false)
+  const [termsAccepted, setTermsAccepted] = useState(false)
 
   const userRef = useRef<GoogleUser | null>(null)
   const nextRef = useRef<string | null>(null)
@@ -134,8 +139,32 @@ function Continue() {
   const confirmRole = async () => {
     const user = userRef.current
     if (!user || !role || saving) return
+    if (!ageConfirmed) {
+      setSaveError('You must be 18 years old or older to create an account.')
+      return
+    }
+    if (!termsAccepted) {
+      setSaveError('Please agree to the Terms & Conditions and Privacy Policy to continue.')
+      return
+    }
     setSaving(true)
     setSaveError('')
+
+    // Save the record of consent on the account first. If this fails, no profile is created.
+    const { error: consentError } = await supabase.auth.updateUser({
+      data: {
+        age_18_confirmed: true,
+        terms_accepted: true,
+        terms_version: TERMS_VERSION,
+        terms_accepted_at: new Date().toISOString(),
+      },
+    })
+    if (consentError) {
+      console.error('Could not save consent:', consentError.message)
+      setSaveError('We could not save your agreement. Please check your connection and try again.')
+      setSaving(false)
+      return
+    }
 
     const meta = user.user_metadata ?? {}
     const { error } = await supabase.from('profiles').upsert(
@@ -238,6 +267,46 @@ function Continue() {
             {selected.next}
           </p>
         )}
+
+        {/* Legal agreements: both are required and start unticked */}
+        <div className="mb-4 space-y-1">
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 text-body text-foreground">
+            <input
+              type="checkbox"
+              name="age-confirmed"
+              checked={ageConfirmed}
+              onChange={(e) => {
+                setAgeConfirmed(e.target.checked)
+                setSaveError('')
+              }}
+              className="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-primary"
+            />
+            <span>I am 18 years old or older.</span>
+          </label>
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 text-body text-foreground">
+            <input
+              type="checkbox"
+              name="terms-accepted"
+              checked={termsAccepted}
+              onChange={(e) => {
+                setTermsAccepted(e.target.checked)
+                setSaveError('')
+              }}
+              className="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-primary"
+            />
+            <span>
+              I have read and agree to the{' '}
+              <Link href="/terms" target="_blank" rel="noopener" className="font-semibold text-primary underline underline-offset-2">
+                Terms &amp; Conditions
+              </Link>{' '}
+              and the{' '}
+              <Link href="/privacy" target="_blank" rel="noopener" className="font-semibold text-primary underline underline-offset-2">
+                Privacy Policy
+              </Link>
+              .
+            </span>
+          </label>
+        </div>
 
         {saveError && (
           <p role="alert" className="mb-4 rounded-control border border-destructive/30 px-3 py-2.5 text-caption font-medium text-destructive">
