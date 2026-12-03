@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { LegalLayout, LegalSection, LegalNote } from '@/components/legal-layout'
+import { EBOHOMES_EMAIL } from '@/lib/contact'
 
 export const metadata: Metadata = {
   title: 'Terms & Conditions',
@@ -38,7 +39,7 @@ const TOC = [
 
 export default function TermsPage() {
   return (
-    <LegalLayout title="Terms & Conditions" activeHref="/terms" toc={TOC}>
+    <LegalLayout title="Terms & Conditions" activeHref="/terms" lastUpdated="3 December 2026" toc={TOC}>
       <p className="text-body text-foreground/85 leading-relaxed">
         These Terms &amp; Conditions (&quot;Terms&quot;) govern your access
         to and use of EboHomes. By creating an account or using the
@@ -161,17 +162,15 @@ export default function TermsPage() {
 
       <LegalSection id="payments" number="12" title="Payments and Transactions">
         <p>
-          Where EboHomes enables in-platform payments, such payments will
-          be processed through a licensed third-party payment provider [TO
-          CONFIRM once selected]. Users agree to use only official
-          EboHomes payment channels once available, and EboHomes is not
-          responsible for payments made outside the platform.
+          EboHomes does not currently process online payments. Any payment
+          between a tenant and a landlord is arranged using the payment
+          steps shown on the platform for that tenancy, and you should
+          follow those steps and keep your proof of payment. If EboHomes
+          later enables online payments, we will name the licensed payment
+          provider and update these Terms before it starts. EboHomes is not
+          responsible for payments made outside the steps shown on the
+          platform.
         </p>
-        <LegalNote>
-          This section should be finalized once a specific payment
-          provider and flow (including any escrow/collateral mechanism)
-          is confirmed and legally reviewed.
-        </LegalNote>
       </LegalSection>
 
       <LegalSection id="maintenance" number="13" title="Maintenance and Complaints">
@@ -255,8 +254,7 @@ export default function TermsPage() {
           To the maximum extent permitted by Nigerian law, EboHomes shall
           not be liable for indirect, incidental, or consequential losses
           arising from your use of the platform, including losses arising
-          from a tenancy agreement between users. [TO CONFIRM &mdash; final
-          liability cap and carve-outs should be set with legal counsel.]
+          from a tenancy agreement between users.
         </p>
       </LegalSection>
 
@@ -272,8 +270,8 @@ export default function TermsPage() {
         <p>
           We encourage users to first raise disputes through EboHomes
           support. Where a dispute cannot be resolved informally, it will
-          be resolved in accordance with [TO CONFIRM &mdash; arbitration or
-          court jurisdiction, to be set with legal counsel].
+          be referred to the courts of competent jurisdiction in the Federal
+          Republic of Nigeria.
         </p>
       </LegalSection>
 
@@ -295,7 +293,11 @@ export default function TermsPage() {
           <a href="https://wa.me/2349169069445" className="font-medium text-primary underline underline-offset-2">
             +234 916 906 9445
           </a>{' '}
-          or through our <a href="/contact" className="font-medium text-primary underline underline-offset-2">Contact page</a>.
+          or through our <a href="/contact" className="font-medium text-primary underline underline-offset-2">Contact page</a>,
+          or by email to{' '}
+          <a href={`mailto:${EBOHOMES_EMAIL}`} className="font-medium text-primary underline underline-offset-2">
+            {EBOHOMES_EMAIL}
+          </a>.
         </p>
       </LegalSection>
     </LegalLayout>
