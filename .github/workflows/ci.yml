@@ -31,3 +31,10 @@ jobs:
         run: pnpm typecheck
       - name: Tests (unit tests and migration checks, no database)
         run: pnpm test
+      - name: Build (placeholder values only, no real keys)
+        run: pnpm build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+          SUPABASE_SERVICE_ROLE_KEY: placeholder-service-key
+          NEXT_PUBLIC_SITE_URL: https://ebohomes-ng.vercel.app
