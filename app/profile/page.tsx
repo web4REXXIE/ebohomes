@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
-  User, Phone, Mail, Camera, Loader2, Check, LogOut, Lock, ShieldCheck, Bell, KeyRound, ChevronRight, Home,
+  User, Phone, Mail, Camera, Loader2, Check, LogOut, Lock, ShieldCheck, Bell, KeyRound, ChevronRight, Home, Trash2,
 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { tenantVerificationState } from '@/lib/tenant-verification'
@@ -494,6 +494,14 @@ export default function ProfilePage() {
         >
           <Lock size={16} className="text-muted-foreground" aria-hidden />
           <span className="flex-1">Change Password</span>
+          <ChevronRight size={16} className="text-muted-foreground" aria-hidden />
+        </Link>
+        <Link
+          href="/profile/delete-account"
+          className="focus-ring flex min-h-14 items-center gap-3 px-5 py-4 text-sm font-medium text-foreground hover:bg-muted transition-colors border-b border-border"
+        >
+          <Trash2 size={16} className="text-muted-foreground" aria-hidden />
+          <span className="flex-1">Delete my account</span>
           <ChevronRight size={16} className="text-muted-foreground" aria-hidden />
         </Link>
         <button
