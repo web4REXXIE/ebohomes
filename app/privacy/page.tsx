@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { LegalLayout, LegalSection, LegalNote } from '@/components/legal-layout'
+import { LegalLayout, LegalSection } from '@/components/legal-layout'
+import { EBOHOMES_EMAIL } from '@/lib/contact'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -26,14 +27,16 @@ const TOC = [
 
 export default function PrivacyPolicyPage() {
   return (
-    <LegalLayout title="Privacy Policy" activeHref="/privacy" toc={TOC}>
+    <LegalLayout title="Privacy Policy" activeHref="/privacy" lastUpdated="3 December 2026" toc={TOC}>
       <p className="text-body text-foreground/85 leading-relaxed">
         EboHomes (&quot;EboHomes&quot;, &quot;we&quot;, &quot;us&quot;) operates a real-estate technology
         platform connecting tenants, landlords, agents and property
         companies in Nigeria. This Privacy Policy explains what information
         we collect, why we collect it, and how it is used, shared and
         protected. It applies to our website, mobile experience, and
-        associated communication channels, including WhatsApp.
+        associated communication channels, including WhatsApp. EboHomes is
+        the data controller for the personal data described in this
+        Policy.
       </p>
 
       <LegalSection id="information-we-collect" number="1" title="Information We Collect">
@@ -47,7 +50,7 @@ export default function PrivacyPolicyPage() {
           <li><strong>Location information</strong> &mdash; property addresses and, where you permit it, your device location, used to show nearby listings and location-based insights.</li>
           <li><strong>Messages and communications</strong> &mdash; messages exchanged through EboHomes (including WhatsApp-linked conversations) between users, and with our support or AI assistant.</li>
           <li><strong>Bookings and applications</strong> &mdash; inspection bookings, rental applications, and related status information.</li>
-          <li><strong>Payment/transaction information</strong> &mdash; where in-platform payments are enabled, transaction records and payment status. <span className="italic">EboHomes does not store full card or bank account numbers; these are handled by a licensed payment processor.</span> [TO CONFIRM once a payment provider is selected]</li>
+          <li><strong>Payment/transaction information</strong> &mdash; records of payments you submit or confirm on the platform, such as proof of payment and payment status. EboHomes does not currently process card or bank payments online. If that changes, we will name the payment provider and update this Policy first.</li>
           <li><strong>Maintenance requests and reports</strong> &mdash; issues, complaints, and correspondence submitted by tenants regarding a property.</li>
           <li><strong>Device, IP, cookies and analytics information</strong> &mdash; device type, browser, IP address, approximate location, and usage data collected through cookies and analytics tools. See our <a href="/cookies" className="font-medium text-primary underline underline-offset-2">Cookie Policy</a> for details.</li>
         </ul>
@@ -78,6 +81,13 @@ export default function PrivacyPolicyPage() {
           <li>Improve and personalize the EboHomes AI assistant and other platform features;</li>
           <li>Comply with legal obligations and enforce our Terms &amp; Conditions.</li>
         </ul>
+        <p>Under the NDPA, we rely on these legal bases:</p>
+        <ul className="list-disc pl-5 space-y-2">
+          <li><strong>Your consent</strong> &mdash; for example when you agree to our Terms and this Policy at sign-up, or choose to share your device location or turn on notifications;</li>
+          <li><strong>Performing our agreement with you</strong> &mdash; to run your account, listings, bookings and applications;</li>
+          <li><strong>Our legitimate interests</strong> &mdash; keeping the platform secure, preventing fraud and improving our service;</li>
+          <li><strong>Legal obligations</strong> &mdash; where the law requires us to keep or share information.</li>
+        </ul>
       </LegalSection>
 
       <LegalSection id="ai-processing" number="4" title="EboHomes AI and Automated Processing">
@@ -103,9 +113,9 @@ export default function PrivacyPolicyPage() {
         <p>We may share information with:</p>
         <ul className="list-disc pl-5 space-y-2">
           <li>Other users, to the extent necessary to facilitate a booking, inspection, application or tenancy (for example, sharing a tenant&apos;s contact details with a landlord after an inspection is confirmed);</li>
-          <li>Service providers who support our operations, such as hosting, messaging (including WhatsApp Business), analytics, and, where applicable, payment processing providers [TO CONFIRM once selected];</li>
+          <li>Service providers who support our operations: Supabase (database, sign-in and file storage), Vercel (hosting and visitor statistics), Cloudinary (image hosting), Google (if you choose &quot;Continue with Google&quot;), WhatsApp Business (Meta), email delivery and browser push-notification services, and OpenStreetMap (map tiles and address search when you use maps). If we enable online payments, we will name the payment provider here;</li>
           <li>Field agents engaged by EboHomes to carry out verification or inspection visits;</li>
-          <li>Regulators, law enforcement, or government bodies where required by law, or as part of any future regulatory data-sharing arrangement [TO CONFIRM];</li>
+          <li>Regulators, law enforcement, or government bodies where required by law, or as part of any future regulatory data-sharing arrangement, which we will disclose here first;</li>
           <li>A successor entity in the event of a merger, acquisition, or sale of assets, subject to this Policy continuing to apply.</li>
         </ul>
         <p>We do not sell personal information to third parties.</p>
@@ -119,9 +129,6 @@ export default function PrivacyPolicyPage() {
           unauthorized access, loss, or misuse. No system is completely
           secure, and we cannot guarantee absolute security.
         </p>
-        <LegalNote>
-          Specific certifications or third-party security audits: [TO CONFIRM] &mdash; only state these once actually obtained.
-        </LegalNote>
       </LegalSection>
 
       <LegalSection id="retention" number="7" title="Data Retention">
@@ -130,8 +137,10 @@ export default function PrivacyPolicyPage() {
           services, comply with legal obligations, resolve disputes, and
           enforce our agreements. Verification documents and inspection
           records may be retained for a longer period to support future
-          trust and safety checks. Specific retention periods per data
-          category: [TO CONFIRM].
+          trust and safety checks. When you ask us to delete your account,
+          we delete or anonymise your personal data, except records we must
+          keep for legal, fraud-prevention or dispute purposes, such as
+          tenancy and payment records.
         </p>
       </LegalSection>
 
@@ -168,17 +177,24 @@ export default function PrivacyPolicyPage() {
 
       <LegalSection id="transfers" number="11" title="International Data Transfers">
         <p>
-          Where any service provider we use stores or processes data
-          outside Nigeria, we take steps to ensure an adequate level of
-          protection consistent with NDPA requirements. Details of any
-          such transfers: [TO CONFIRM].
+          Some of our service providers store or process data outside
+          Nigeria. Our database and file storage (Supabase) are hosted in
+          Europe. Hosting and statistics (Vercel), sign-in (Google),
+          messaging (WhatsApp/Meta), image hosting, email delivery and map
+          services may process data in the United States, Europe or other
+          countries. Where data leaves Nigeria, we take steps to ensure an
+          adequate level of protection consistent with the NDPA, for
+          example by using providers that are bound by data-protection
+          commitments.
         </p>
       </LegalSection>
 
       <LegalSection id="minors" number="12" title="Children's and Minors' Data">
         <p>
-          EboHomes is not directed at individuals under the age of 18, and
-          we do not knowingly collect personal data from minors. If we
+          EboHomes is not directed at individuals under the age of 18. You
+          must be 18 or older to create an account, and we ask you to
+          confirm this at sign-up. We do not knowingly collect personal
+          data from minors. If we
           become aware that we have inadvertently collected data from a
           minor, we will take steps to delete it.
         </p>
@@ -201,10 +217,11 @@ export default function PrivacyPolicyPage() {
             +234 916 906 9445
           </a>{' '}
           or through our <a href="/contact" className="font-medium text-primary underline underline-offset-2">Contact page</a>.
+          You can also email us at{' '}
+          <a href={`mailto:${EBOHOMES_EMAIL}`} className="font-medium text-primary underline underline-offset-2">
+            {EBOHOMES_EMAIL}
+          </a>.
         </p>
-        <LegalNote>
-          Dedicated data-protection email address and/or DPO contact: [TO CONFIRM].
-        </LegalNote>
       </LegalSection>
     </LegalLayout>
   )
