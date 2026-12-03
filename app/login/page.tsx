@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import { supabase } from '@/lib/supabase'
 import { getSiteUrl } from '@/lib/site-url'
 import { safeNextPath } from '@/lib/tenant-verification'
+import { TERMS_VERSION } from '@/lib/legal'
 import { VerifyEmail } from '@/components/auth/verify-email'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { AuthField, PasswordField, AuthAlert, AuthStepper } from '@/components/auth/auth-fields'
@@ -20,9 +21,8 @@ import { PasswordChecklist } from '@/components/auth/password-checklist'
 // Same as before: Supabase sign-up, email code, profile creation and the landlord verification redirect.
 // New (legal): sign-up now needs two ticked boxes: "I am 18 or older" and "I agree to the Terms and Privacy Policy".
 // The time and version of that agreement are saved on the account (user metadata), so there is a record of consent.
-// Change TERMS_VERSION whenever you publish new Terms or a new Privacy Policy.
-
-const TERMS_VERSION = '2026-12-03'
+// TERMS_VERSION lives in lib/legal.ts. Change it there whenever you publish new Terms or a new Privacy Policy.
+// New Google accounts give the same agreement on the /auth/continue screen.
 
 const ROLES = [
   {
@@ -560,7 +560,7 @@ export default function LoginPage() {
               Continue with Google
             </button>
             <p className="text-center text-caption text-muted-foreground">
-              By continuing with Google, you confirm you are 18 or older and agree to our{' '}
+              New to EboHomes? After Google sign-in you will confirm you are 18 or older and agree to our{' '}
               <Link href="/terms" target="_blank" rel="noopener" className="font-semibold text-primary underline underline-offset-2">
                 Terms
               </Link>{' '}
