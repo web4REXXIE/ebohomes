@@ -113,7 +113,7 @@ export default function PrivacyPolicyPage() {
         <p>We may share information with:</p>
         <ul className="list-disc pl-5 space-y-2">
           <li>Other users, to the extent necessary to facilitate a booking, inspection, application or tenancy (for example, sharing a tenant&apos;s contact details with a landlord after an inspection is confirmed);</li>
-          <li>Service providers who support our operations: Supabase (database, sign-in and file storage), Vercel (hosting and visitor statistics), Cloudinary (image hosting), Google (if you choose &quot;Continue with Google&quot;), WhatsApp Business (Meta), email delivery and browser push-notification services, and OpenStreetMap (map tiles and address search when you use maps). If we enable online payments, we will name the payment provider here;</li>
+          <li>Service providers who support our operations: Supabase (database, sign-in and file storage), Vercel (hosting and visitor statistics), Cloudinary (image hosting), Google (if you choose &quot;Continue with Google&quot;), WhatsApp Business (Meta), email delivery and browser push-notification services, OpenStreetMap (map tiles and address search when you use maps), and Paystack (online payment processing, when you pay through EboHomes);</li>
           <li>Field agents engaged by EboHomes to carry out verification or inspection visits;</li>
           <li>Regulators, law enforcement, or government bodies where required by law, or as part of any future regulatory data-sharing arrangement, which we will disclose here first;</li>
           <li>A successor entity in the event of a merger, acquisition, or sale of assets, subject to this Policy continuing to apply.</li>
@@ -149,7 +149,7 @@ export default function PrivacyPolicyPage() {
         <ul className="list-disc pl-5 space-y-2">
           <li>Access the personal data we hold about you;</li>
           <li>Request correction of inaccurate or incomplete data;</li>
-          <li>Request deletion of your data, subject to legal or contractual retention requirements;</li>
+          <li>Request deletion of your data, subject to legal or contractual retention requirements. You can send a deletion request from <a href="/profile/delete-account" className="font-medium text-primary underline underline-offset-2">your profile</a> when signed in;</li>
           <li>Object to or restrict certain processing;</li>
           <li>Withdraw consent where processing is based on consent;</li>
           <li>Lodge a complaint with the Nigeria Data Protection Commission (NDPC).</li>
@@ -169,7 +169,7 @@ export default function PrivacyPolicyPage() {
       <LegalSection id="third-party-links" number="10" title="Third-Party Links and Services">
         <p>
           EboHomes may link to third-party websites or services (for
-          example, WhatsApp, or a future payment provider). We are not
+          example, WhatsApp or Paystack). We are not
           responsible for the privacy practices of those third parties,
           and encourage you to review their own policies.
         </p>
