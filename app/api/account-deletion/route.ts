@@ -7,6 +7,7 @@ export const dynamic = 'force-dynamic'
 const json = (b: unknown, status = 200) => NextResponse.json(b, { status, headers: { 'Cache-Control': 'no-store' } })
 const userFacing = (c?: string) => c === '22023' || c === '42501' || c === 'P0002'
 
+// GET -> the person's latest deletion request (or null).
 export async function GET(req: Request) {
   const u = await authUser(req)
   if (!u) return json({ error: 'Sign in first.' }, 401)
@@ -15,6 +16,7 @@ export async function GET(req: Request) {
   return json({ request: data ?? null })
 }
 
+// POST { action: 'request', reason? } | { action: 'cancel' }
 export async function POST(req: Request) {
   const u = await authUser(req)
   if (!u) return json({ error: 'Sign in first.' }, 401)
