@@ -18,6 +18,11 @@ import { PasswordChecklist } from '@/components/auth/password-checklist'
 // New: new tenants are no longer saved as "approved". Verification is decided by EboHomes.
 // New: after a new tenant confirms their email they are offered ID verification (they can skip it).
 // Same as before: Supabase sign-up, email code, profile creation and the landlord verification redirect.
+// New (legal): sign-up now needs two ticked boxes: "I am 18 or older" and "I agree to the Terms and Privacy Policy".
+// The time and version of that agreement are saved on the account (user metadata), so there is a record of consent.
+// Change TERMS_VERSION whenever you publish new Terms or a new Privacy Policy.
+
+const TERMS_VERSION = '2026-12-03'
 
 const ROLES = [
   {
@@ -52,6 +57,10 @@ export default function LoginPage() {
 
   // Role
   const [role, setRole] = useState('')
+
+  // Legal agreements (both must be ticked to sign up)
+  const [ageConfirmed, setAgeConfirmed] = useState(false)
+  const [termsAccepted, setTermsAccepted] = useState(false)
 
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
@@ -102,6 +111,14 @@ export default function LoginPage() {
     }
     if (!passwordsMatch) {
       setMessage('Passwords do not match.')
+      return
+    }
+    if (!ageConfirmed) {
+      setMessage('You must be 18 years old or older to create an account.')
+      return
+    }
+    if (!termsAccepted) {
+      setMessage('Please agree to the Terms & Conditions and Privacy Policy to continue.')
       return
     }
     setSignupStep(2)
@@ -158,13 +175,30 @@ export default function LoginPage() {
   }
 
   const completeSignup = async () => {
+    // Safety check: never create an account unless both agreements were ticked.
+    if (!ageConfirmed || !termsAccepted) {
+      setSignupStep(1)
+      setMessage('Please confirm you are 18 or older and agree to the Terms & Conditions and Privacy Policy.')
+      return
+    }
     setLoading(true)
     setMessage('')
     const cleanEmail = email.trim().toLowerCase()
     const { data, error } = await supabase.auth.signUp({
       email: cleanEmail,
       password,
-      options: { data: { full_name: fullName.trim(), role, phone: phone.trim() } },
+      options: {
+        data: {
+          full_name: fullName.trim(),
+          role,
+          phone: phone.trim(),
+          // Record of consent
+          age_18_confirmed: true,
+          terms_accepted: true,
+          terms_version: TERMS_VERSION,
+          terms_accepted_at: new Date().toISOString(),
+        },
+      },
     })
     setLoading(false)
 
@@ -335,6 +369,48 @@ export default function LoginPage() {
                 required
               />
 
+              {/* Legal agreements: both are required and start unticked */}
+              <div className="space-y-1 pt-1">
+                <label className="flex min-h-11 cursor-pointer items-start gap-3 text-body text-foreground">
+                  <input
+                    type="checkbox"
+                    name="age-confirmed"
+                    checked={ageConfirmed}
+                    onChange={(e) => {
+                      setAgeConfirmed(e.target.checked)
+                      setMessage('')
+                    }}
+                    className="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-primary"
+                    required
+                  />
+                  <span>I am 18 years old or older.</span>
+                </label>
+                <label className="flex min-h-11 cursor-pointer items-start gap-3 text-body text-foreground">
+                  <input
+                    type="checkbox"
+                    name="terms-accepted"
+                    checked={termsAccepted}
+                    onChange={(e) => {
+                      setTermsAccepted(e.target.checked)
+                      setMessage('')
+                    }}
+                    className="mt-1 h-5 w-5 shrink-0 cursor-pointer accent-primary"
+                    required
+                  />
+                  <span>
+                    I have read and agree to the{' '}
+                    <Link href="/terms" target="_blank" rel="noopener" className="font-semibold text-primary underline underline-offset-2">
+                      Terms &amp; Conditions
+                    </Link>{' '}
+                    and the{' '}
+                    <Link href="/privacy" target="_blank" rel="noopener" className="font-semibold text-primary underline underline-offset-2">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </span>
+                </label>
+              </div>
+
               {message && <AuthAlert>{message}</AuthAlert>}
 
               <Button type="submit" size="lg" className="w-full">
@@ -483,6 +559,17 @@ export default function LoginPage() {
               <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84c-.21 1.12-.84 2.07-1.8 2.71v2.26h2.9c1.7-1.57 2.68-3.87 2.68-6.61z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.8.54-1.83.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.96v2.33C2.44 15.98 5.48 18 9 18z"/><path fill="#FBBC05" d="M3.95 10.7c-.18-.54-.28-1.11-.28-1.7s.1-1.16.28-1.7V4.97H.96C.35 6.17 0 7.55 0 9s.35 2.83.96 4.03l2.99-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0 5.48 0 2.44 2.02.96 4.97l2.99 2.33C4.66 5.17 6.65 3.58 9 3.58z"/></svg>
               Continue with Google
             </button>
+            <p className="text-center text-caption text-muted-foreground">
+              By continuing with Google, you confirm you are 18 or older and agree to our{' '}
+              <Link href="/terms" target="_blank" rel="noopener" className="font-semibold text-primary underline underline-offset-2">
+                Terms
+              </Link>{' '}
+              and{' '}
+              <Link href="/privacy" target="_blank" rel="noopener" className="font-semibold text-primary underline underline-offset-2">
+                Privacy Policy
+              </Link>
+              .
+            </p>
           </form>
 
           <p className="mt-6 text-center text-body text-muted-foreground">
