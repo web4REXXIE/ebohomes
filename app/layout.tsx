@@ -1,4 +1,5 @@
 import { Analytics } from '@vercel/analytics/next'
+import { Poppins } from 'next/font/google'
 import type { Metadata, Viewport } from 'next'
 import { SplashScreen } from '@/components/splash-screen'
 import { BottomNav } from '@/components/bottom-nav'
@@ -12,6 +13,15 @@ import { PushSync } from '@/components/push-sync'
 import { PushPrompt } from '@/components/push-prompt'
 import { TapFeedback } from '@/components/tap-feedback'
 import { BRAND_TITLE } from '@/lib/brand'
+
+// Poppins is now downloaded once when the site is built and served from EboHomes itself.
+// Before, every visitor's browser loaded it from Google, which sent their IP address to Google.
+const poppins = Poppins({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--font-poppins',
+})
 
 export const metadata: Metadata = {
   metadataBase: new URL((process.env.NEXT_PUBLIC_SITE_URL || 'https://ebohomes.vercel.app').replace(/\/+$/, '')),
@@ -60,7 +70,7 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" className="light">
+    <html lang="en" className={`light ${poppins.variable}`}>
       <head>
         <script
           dangerouslySetInnerHTML={{
