@@ -38,8 +38,6 @@ export const SUBMISSION_NOTE: Record<SubmissionStatus, string> = {
   verified: 'An EboHomes administrator confirmed the money was received.',
 }
 
-export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
 export function validateEvidenceMeta(mime: unknown, bytes: unknown): string | null {
   if (typeof mime !== 'string' || !EVIDENCE_MIME_EXT[mime]) return 'Upload a JPG, PNG, WEBP or PDF.'
   if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes <= 0) return 'The selected file is empty.'
