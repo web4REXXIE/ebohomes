@@ -6,7 +6,7 @@ import {
   validateAppDocKind,
   validateAppDocMeta,
 } from '@/lib/application-documents'
-import { authUser, fail } from '@/lib/payment-submission-server'
+import { authUser, fail } from '@/lib/api-auth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
