@@ -4,11 +4,10 @@ import { useState } from 'react'
 import { BadgeCheck, Loader2, ShieldCheck } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { useAgentAccount } from '@/components/agent-account'
-import { AgentPageHeader, NotConnected, ToneBadge } from '@/components/agent-ui'
+import { AgentIdentityForm } from '@/components/agent-identity-form'
+import { AgentPageHeader, ToneBadge } from '@/components/agent-ui'
 import { Notice, SectionCard } from '@/components/trust-kit'
-import {
-  NOT_CONNECTED, agentIdentityInfo, formatDate, professionalInfo, professionalState,
-} from '@/lib/agent-portal'
+import { agentIdentityInfo, formatDate, professionalInfo, professionalState } from '@/lib/agent-portal'
 
 const field =
   'focus-ring w-full min-h-12 rounded-lg border-2 border-border bg-card px-4 py-3 text-base text-foreground transition-colors focus:border-primary disabled:opacity-60'
@@ -20,6 +19,7 @@ export default function AgentProfilePage() {
   const state = professionalState(pro)
   const info = professionalInfo(state)
   const locked = state === 'approved' || state === 'suspended'
+  const showIdentityForm = identity.state === 'not_submitted' || identity.state === 'rejected'
 
   const [body, setBody] = useState(pro.licence_body ?? '')
   const [num, setNum] = useState(pro.licence_number ?? '')
@@ -82,8 +82,8 @@ export default function AgentProfilePage() {
         <p className="mt-3 text-xs text-muted-foreground">Only you can see your phone number. It is never shown on public pages.</p>
       </section>
 
-      <SectionCard title="Identity verification" subtitle="A photo ID and a selfie holding it. Required before you can submit properties.">
-        <div className="space-y-3">
+      <SectionCard title="Step 1: Identity verification" subtitle="A photo ID and a selfie holding it. Required before you can submit properties.">
+        <div className="space-y-4">
           <ToneBadge tone={identity.tone}>{identity.label}</ToneBadge>
           <p className="text-sm text-muted-foreground">{identity.text}</p>
           {identity.state === 'rejected' && profile.rejection_reason && (
@@ -91,21 +91,17 @@ export default function AgentProfilePage() {
               <p>{profile.rejection_reason}</p>
             </Notice>
           )}
-          {identity.missing.length > 0 && identity.state !== 'rejected' && (
-            <ul className="list-disc space-y-1 pl-5 text-sm text-foreground">
-              {identity.missing.map((m) => (
-                <li key={m}>{m}</li>
-              ))}
-            </ul>
-          )}
           <p className="text-xs text-muted-foreground">Agency name and address are not required for agents.</p>
-          {identity.state !== 'verified' && identity.state !== 'submitted' && (
-            <NotConnected title={NOT_CONNECTED.identity.title} needs={NOT_CONNECTED.identity.needs} />
+          {showIdentityForm && <AgentIdentityForm />}
+          {identity.state === 'submitted' && (
+            <Notice tone="info" role="status" title="Sent to EboHomes">
+              <p>Your ID and selfie are with EboHomes. You will get a notification when a decision is made.</p>
+            </Notice>
           )}
         </div>
       </SectionCard>
 
-      <SectionCard title="Professional account" subtitle="Approval confirms you as a professional. It never approves a property.">
+      <SectionCard title="Step 2: Professional account" subtitle="Approval confirms you as a professional. It never approves a property.">
         <div className="space-y-4">
           {proError && (
             <Notice tone="warning" role="alert" title="We could not read your professional status">
@@ -130,7 +126,7 @@ export default function AgentProfilePage() {
           )}
           {identity.state !== 'verified' && (
             <Notice tone="warning" title="Identity verification comes first">
-              <p>EboHomes can only approve your professional account after your identity is verified.</p>
+              <p>EboHomes can only approve your professional account after your identity is verified. The licence boxes below are optional, so you can leave them empty.</p>
             </Notice>
           )}
 
@@ -157,7 +153,7 @@ export default function AgentProfilePage() {
             >
               <div>
                 <label htmlFor="a-body" className={lbl}>Licence body (optional)</label>
-                <input id="a-body" className={field} value={body} onChange={(e) => setBody(e.target.value)} placeholder="e.g. a professional association, if you belong to one" maxLength={120} />
+                <input id="a-body" className={field} value={body} onChange={(e) => setBody(e.target.value)} placeholder="Leave empty if you have none" maxLength={120} />
               </div>
               <div>
                 <label htmlFor="a-num" className={lbl}>Licence or membership number (optional)</label>
