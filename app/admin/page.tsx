@@ -65,6 +65,12 @@ export default function AdminHome() {
       count(supabase.from('payments').select('id', { count: 'exact', head: true }).in('status', ['recorded', 'pending'])),
       awaitingSubmissions(),
     ])
+    // Agents who sent an ID and selfie and wait for a decision. Null (a dash) if the count cannot be read.
+    const agents = await count(
+      supabase.from('profiles').select('id', { count: 'exact', head: true })
+        .eq('role', 'agent').eq('verification_status', 'pending')
+        .not('id_document_url', 'is', null).not('selfie_url', 'is', null),
+    )
     setGroups([
       {
         heading: 'Properties and verification',
@@ -72,6 +78,7 @@ export default function AdminHome() {
           { label: 'Listings ready to approve', hint: 'Authority accepted, waiting for your approval', href: '/admin/property-review', count: listings, icon: ClipboardCheck },
           { label: 'Authority to review', hint: 'Evidence that a lister may list a property', href: '/admin/listing-authority', count: authority, icon: ShieldCheck },
           { label: 'Landlords to verify', hint: 'Identity checks waiting for a decision', href: '/admin/verify-landlords', count: landlords, icon: BadgeCheck },
+          { label: 'Agents to verify', hint: 'Agent ID and selfie waiting for a decision', href: '/admin/verify-agents', count: agents, icon: BadgeCheck },
         ],
       },
       {
