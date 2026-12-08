@@ -16,8 +16,13 @@ export const LANDLORD_LINKS: DashboardLink[] = [
   { label: 'Messages', href: '/dashboard/messages' },
 ]
 
+// Agents have no portal yet (a later phase). Until then they get only the shared inbox, never the tenant or landlord tools.
+export const AGENT_LINKS: DashboardLink[] = [{ label: 'Inbox', href: '/messages' }]
+
 export function dashboardLinks(role: string | null | undefined): DashboardLink[] {
-  return role === 'landlord' ? LANDLORD_LINKS : TENANT_LINKS
+  if (role === 'landlord') return LANDLORD_LINKS
+  if (role === 'agent') return AGENT_LINKS
+  return TENANT_LINKS
 }
 
 // True when the page belongs to the dashboard, so the Dashboard tab can be highlighted.
