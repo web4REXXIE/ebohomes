@@ -2,6 +2,7 @@
 // One definition of "submitted" and "status" so every screen agrees.
 
 export type VerificationFields = {
+  role?: string | null
   account_type?: string | null
   business_name?: string | null
   business_address?: string | null
@@ -21,10 +22,14 @@ export type VerificationBucket = 'pending' | 'verified' | 'rejected' | 'not_subm
 const has = (v: unknown) => typeof v === 'string' && v.trim() !== ''
 
 // Human-readable list of what is still missing. Empty list means a complete submission.
+// Landlords must give a business name and address. Agents may have no agency, so for them only the
+// ID type, ID photo and selfie are always required (plus the company details when registering as a company).
 export function missingItems(p: VerificationFields): string[] {
   const m: string[] = []
-  if (!has(p.business_name)) m.push('Business name')
-  if (!has(p.business_address)) m.push('Business address')
+  if (p.role !== 'agent') {
+    if (!has(p.business_name)) m.push('Business name')
+    if (!has(p.business_address)) m.push('Business address')
+  }
   if (p.account_type === 'company') {
     if (!has(p.cac_number)) m.push('CAC number')
     if (!has(p.representative_name)) m.push('Representative name')
@@ -61,7 +66,8 @@ export function verificationBucket(p: VerificationFields): VerificationBucket {
 //   - An administrator decision sets verification_status = 'verified' AND verified = true together,
 //     or verification_status = 'rejected' AND verified = false together. Nothing else writes them.
 //   - The decision checks that business details, ID type, ID photo and selfie are on file. The ownership
-//     document is optional; each property gets its own authority review.
+//     document is optional; each property gets its own authority review. For agents the business details
+//     are not required.
 //   So the records can support "EboHomes approved this landlord account". They cannot support
 //   "ownership is verified", and nothing here says so.
 //   - verification_status defaults to 'pending', so 'pending' alone is not a submission.
