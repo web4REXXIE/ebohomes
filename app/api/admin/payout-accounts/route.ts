@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
-import { UUID_RE } from '@/lib/payment-submission'
-import { authAdmin } from '@/lib/admin-server'
+import { UUID_RE } from '@/lib/uuid'
+import { validatePayoutAccount } from '@/lib/payout-account'
+import { authUser } from '@/lib/user-auth-server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -8,38 +9,40 @@ export const dynamic = 'force-dynamic'
 const json = (b: unknown, status = 200) => NextResponse.json(b, { status, headers: { 'Cache-Control': 'no-store' } })
 const userFacing = (c?: string) => c === '22023' || c === '42501' || c === 'P0002'
 
-// GET ?filter=pending|scheduled|all. Runs as the admin; the database re-checks admin status.
+// GET -> the landlord's own accounts (masked). Never returns a full account number.
 export async function GET(req: Request) {
-  const a = await authAdmin(req)
-  if ('res' in a) return a.res
-  const f = new URL(req.url).searchParams.get('filter') ?? 'pending'
-  const filter = ['pending', 'scheduled', 'all'].includes(f) ? f : 'pending'
-  const { data, error } = await a.userDb.rpc('eb_admin_payout_queue', { p_filter: filter })
-  if (error) return json({ error: 'Could not load the queue.' }, 500)
-  return json({ items: data ?? [] })
+  const u = await authUser(req)
+  if (!u) return json({ error: 'Sign in first.' }, 401)
+  const { data, error } = await u.db.rpc('eb_my_payout_accounts')
+  if (error || !data?.found) return json({ error: 'Could not load your payout account.' }, 500)
+  return json(data)
 }
 
-// POST { id, action: 'approve'|'reject', note?, attest? }
+// POST { action: 'request', bank_name, account_number, account_name } | { action: 'cancel', id }
 export async function POST(req: Request) {
-  const a = await authAdmin(req)
-  if ('res' in a) return a.res
+  const u = await authUser(req)
+  if (!u) return json({ error: 'Sign in first.' }, 401)
   let body: any
   try { body = await req.json() } catch { return json({ error: 'Invalid request.' }, 400) }
-  const id = typeof body?.id === 'string' ? body.id : ''
-  if (!UUID_RE.test(id)) return json({ error: 'Invalid request.' }, 400)
-  if (body.action !== 'approve' && body.action !== 'reject') return json({ error: 'Invalid request.' }, 400)
-  const note = typeof body.note === 'string' ? body.note.trim().slice(0, 1000) : ''
-  const attest = {
-    identity_matches: body.attest?.identity_matches === true,
-    confirmed_with_landlord: body.attest?.confirmed_with_landlord === true,
+
+  if (body?.action === 'cancel') {
+    const id = typeof body.id === 'string' ? body.id : ''
+    if (!UUID_RE.test(id)) return json({ error: 'Invalid request.' }, 400)
+    const { error } = await u.db.rpc('eb_cancel_payout_request', { p_id: id })
+    if (error) return userFacing(error.code) ? json({ error: error.message }, 409) : json({ error: 'Could not cancel. Try again.' }, 500)
+    return json({ ok: true })
   }
-  const { data, error } = await a.userDb.rpc('eb_review_payout_account', {
-    p_id: id, p_action: body.action, p_note: note || null, p_attest: attest,
+
+  if (body?.action !== 'request') return json({ error: 'Invalid request.' }, 400)
+  const v = validatePayoutAccount(body)
+  if (!v.ok) return json({ error: 'Check the highlighted fields.', fields: v.errors }, 400)
+  const { data, error } = await u.db.rpc('eb_request_payout_account', {
+    p_bank: v.value.bank_name, p_number: v.value.account_number, p_name: v.value.account_name,
   })
   if (error) {
     if (userFacing(error.code)) return json({ error: error.message }, 409)
-    console.error('payout review failed:', error.code)
-    return json({ error: 'Could not record the decision. Nothing was changed.' }, 500)
+    console.error('payout request failed:', error.code)
+    return json({ error: 'Could not send your request. Nothing was changed.' }, 500)
   }
-  return json(data)
+  return json({ ok: true, id: data?.id ?? null })
 }
