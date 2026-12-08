@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { UUID_RE } from '@/lib/payment-submission'
+import { UUID_RE } from '@/lib/uuid'
 import { validatePayoutAccount } from '@/lib/payout-account'
 import { authUser } from '@/lib/user-auth-server'
 
