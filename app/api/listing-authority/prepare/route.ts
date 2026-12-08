@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { AUTHORITY_BUCKET, MAX_AUTHORITY_FILES_PER_LISTING, UUID_RE, authorityPathFor, validateAuthorityFileMeta } from '@/lib/authority-evidence'
-import { authUser, fail } from '@/lib/payment-submission-server'
+import { authUser, fail } from '@/lib/api-auth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
