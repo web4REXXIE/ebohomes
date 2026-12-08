@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
-import { EVIDENCE_BUCKET, UUID_RE, isValidEvidencePath, validateEvidenceMeta, validateSubmission } from '@/lib/payment-submission'
+import { EVIDENCE_BUCKET, isValidEvidencePath, validateEvidenceMeta, validateSubmission } from '@/lib/payment-submission'
+import { UUID_RE } from '@/lib/uuid'
 import { authUser, fail, loadPayContext } from '@/lib/payment-submission-server'
 
 export const runtime = 'nodejs'
