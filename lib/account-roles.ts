@@ -7,7 +7,7 @@ export type SignupRole = (typeof SIGNUP_ROLES)[number]
 // Agent sign-up stays OFF until the founder decides how agents are identity-verified
 // (the existing landlord verification page and admin decision only accept landlords).
 // Switch to true only after that route exists. The database already accepts the agent role either way.
-export const AGENT_SIGNUP_ENABLED = false
+export const AGENT_SIGNUP_ENABLED = true
 
 // Same rule as the database function handle_new_user: tenant, landlord or agent. Anything else becomes tenant. Never admin.
 export function normalizeSignupRole(value: unknown): SignupRole {
@@ -18,7 +18,7 @@ export function normalizeSignupRole(value: unknown): SignupRole {
 const VERIFIED = ['verified', 'approved']
 
 // Where to send a signed-in person. Tenant and landlord results are exactly what the screens did before.
-// An agent has no agent portal yet (a later phase), so for now an agent goes to the page they came from, or home.
+// An agent goes to the page they came from, or to the Agent Portal (/agent).
 // An agent can reach nothing that manages listings: that needs an approved professional profile, enforced in the database.
 export function postAuthDestination(
   role: string | null | undefined,
@@ -29,7 +29,7 @@ export function postAuthDestination(
   if (role === 'landlord') {
     return VERIFIED.includes(verificationStatus ?? '') ? (nextPath ?? '/dashboard') : '/dashboard/verify'
   }
-  if (role === 'agent') return nextPath ?? '/'
+  if (role === 'agent') return nextPath ?? '/agent'
   if (justCreated) return `/verify-account?next=${encodeURIComponent(nextPath ?? '/search')}`
   return nextPath ?? '/'
 }
