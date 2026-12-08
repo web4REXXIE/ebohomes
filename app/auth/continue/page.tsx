@@ -3,10 +3,11 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { Check, Home as HomeIcon, Loader2, User } from 'lucide-react'
+import { Briefcase, Check, Home as HomeIcon, Loader2, User } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { safeNextPath } from '@/lib/tenant-verification'
 import { TERMS_VERSION } from '@/lib/legal'
+import { AGENT_SIGNUP_ENABLED, postAuthDestination, type SignupRole } from '@/lib/account-roles'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { Button } from '@/components/ui/button'
 
@@ -23,7 +24,7 @@ import { Button } from '@/components/ui/button'
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-type Role = 'tenant' | 'landlord'
+type Role = SignupRole
 type GoogleUser = { id: string; user_metadata?: Record<string, any> }
 
 const ROLES: { value: Role; label: string; desc: string; next: string; icon: typeof User }[] = [
@@ -41,6 +42,18 @@ const ROLES: { value: Role; label: string; desc: string; next: string; icon: typ
     next: 'Send your ID and a selfie. EboHomes reviews them before you can list a property.',
     icon: HomeIcon,
   },
+  // Shown only when AGENT_SIGNUP_ENABLED is true in lib/account-roles.ts.
+  ...(AGENT_SIGNUP_ENABLED
+    ? [
+        {
+          value: 'agent' as Role,
+          label: "I'm an agent",
+          desc: 'List properties on behalf of owners',
+          next: 'Send your ID and a selfie. EboHomes verifies your identity and separately approves your professional profile before you can submit properties.',
+          icon: Briefcase,
+        },
+      ]
+    : []),
 ]
 
 function Continue() {
@@ -109,16 +122,7 @@ function Continue() {
         .maybeSingle()
       if (cancelled) return
 
-      if (profile?.role === 'landlord') {
-        const verified = ['verified', 'approved'].includes(profile.verification_status ?? '')
-        router.replace(verified ? (nextRef.current ?? '/dashboard') : '/dashboard/verify')
-        return
-      }
-      if (justCreated) {
-        router.replace(`/verify-account?next=${encodeURIComponent(nextRef.current ?? '/search')}`)
-        return
-      }
-      router.replace(nextRef.current ?? '/')
+      router.replace(postAuthDestination(profile?.role, profile?.verification_status, justCreated, nextRef.current))
     }
 
     goNextRef.current = goNext
