@@ -91,7 +91,7 @@ export type IdentityState = 'verified' | 'submitted' | 'not_submitted' | 'reject
 
 const has = (v: unknown) => typeof v === 'string' && v.trim() !== ''
 
-// What an agent still has to put on file. Same rule as the database decision for agents:
+// What an agent still has to put on file. Same rule as admin_decide_agent_verification:
 // ID type, ID photo and selfie. Business name and address are NOT required for agents.
 // Company registrations also need CAC number and representative details.
 export function agentIdentityMissing(p: IdentityFields): string[] {
@@ -140,7 +140,7 @@ export function agentReadiness(identity: IdentityState, pro: ProfessionalState) 
 }
 
 // ---------- What is not connected yet (one place, so every screen tells the same truth) ----------
-export type NotConnectedKey = 'properties' | 'newProperty' | 'applications' | 'viewings' | 'identity'
+export type NotConnectedKey = 'properties' | 'newProperty' | 'applications' | 'viewings'
 
 export const NOT_CONNECTED: Record<NotConnectedKey, { title: string; needs: string[] }> = {
   properties: {
@@ -170,13 +170,6 @@ export const NOT_CONNECTED: Record<NotConnectedKey, { title: string; needs: stri
     needs: [
       'Viewings are tied to a landlord account and handled by EboHomes staff. Agents have no access yet.',
       'No agent can see or manage a viewing until that is built.',
-    ],
-  },
-  identity: {
-    title: 'Sending your ID and selfie from here is not connected yet',
-    needs: [
-      'The existing verification page is for landlord accounts only.',
-      'EboHomes is still adding the agent route. Nothing on this page uploads documents.',
     ],
   },
 }
