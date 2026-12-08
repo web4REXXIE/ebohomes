@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { UUID_RE } from '@/lib/payment-submission'
+import { UUID_RE } from '@/lib/uuid'
 import { isWellFormedCode, normalizeCode } from '@/lib/confirmation-code'
 import { hashCode, readSecret } from '@/lib/confirmation-crypto'
 import { authTenant } from '@/lib/confirmation-server'
