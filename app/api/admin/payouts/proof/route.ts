@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
-import { UUID_RE } from '@/lib/payment-submission'
+import { UUID_RE } from '@/lib/uuid'
 import { authAdmin } from '@/lib/admin-server'
 import { PROOF_BUCKET, validateProofMeta } from '@/lib/payout'
 
