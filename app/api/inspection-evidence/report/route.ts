@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { INSPECTION_BUCKET, UUID_RE } from '@/lib/inspection-evidence'
-import { authUser, fail } from '@/lib/payment-submission-server'
+import { authUser, fail } from '@/lib/api-auth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
