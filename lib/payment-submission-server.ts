@@ -1,21 +1,14 @@
 // SERVER ONLY. Used by /api/payment-submissions/*. Never import from a 'use client' file.
 import { NextResponse } from 'next/server'
-import type { SupabaseClient, User } from '@supabase/supabase-js'
-import { getSupabaseAdmin } from '@/lib/supabase-admin'
-import { UUID_RE, type SubmissionType } from '@/lib/payment-submission'
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { fail } from '@/lib/api-auth'
+import { UUID_RE } from '@/lib/uuid'
+import { type SubmissionType } from '@/lib/payment-submission'
 import { canTakePayment } from '@/lib/payable-tenancy'
 
-export const fail = (error: string, status: number, extra?: Record<string, unknown>) =>
-  NextResponse.json({ error, ...extra }, { status })
-
-export async function authUser(req: Request): Promise<{ db: SupabaseClient; user: User } | { res: NextResponse }> {
-  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
-  if (!token) return { res: fail('Sign in first.', 401) }
-  const db = getSupabaseAdmin()
-  const { data, error } = await db.auth.getUser(token)
-  if (error || !data?.user) return { res: fail('Sign in first.', 401) }
-  return { db, user: data.user }
-}
+// Temporary compatibility re-export. authUser and fail now live in '@/lib/api-auth'.
+// Payment routes still import them from here. Remove this line when the payment system is retired.
+export { authUser, fail } from '@/lib/api-auth'
 
 export type PayContext = { tenancyId: string; termsId: string; expected: number; renewalId: string | null }
 
