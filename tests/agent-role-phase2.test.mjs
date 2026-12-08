@@ -34,13 +34,13 @@ assert.equal(roles.postAuthDestination(null, null, false, null), '/')
 // agent never lands on a landlord page or the tenant verification page
 for (const created of [true, false]) {
   const d = roles.postAuthDestination('agent', 'pending', created, null)
-  assert.equal(d, '/'); assert.ok(!d.startsWith('/dashboard') && !d.startsWith('/verify-account'))
+  assert.equal(d, '/agent'); assert.ok(!d.startsWith('/dashboard') && !d.startsWith('/verify-account'))
 }
 assert.equal(roles.postAuthDestination('agent', 'verified', false, '/search'), '/search')
 
-// agent sign-up is off until the identity route exists
-assert.equal(roles.AGENT_SIGNUP_ENABLED, false)
-assert.equal(links.dashboardLinks('agent').length, 1)
+// agent sign-up is on, and agents get the portal plus the inbox
+assert.equal(roles.AGENT_SIGNUP_ENABLED, true)
+assert.equal(links.dashboardLinks('agent').length, 2)
 assert.deepEqual(links.dashboardLinks('landlord'), links.LANDLORD_LINKS)
 assert.deepEqual(links.dashboardLinks('tenant'), links.TENANT_LINKS)
 assert.deepEqual(links.dashboardLinks(null), links.TENANT_LINKS)
