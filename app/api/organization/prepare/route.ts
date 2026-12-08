@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { randomUUID } from 'node:crypto'
 import { MAX_ORG_FILES, ORG_BUCKET, orgFolderFor, orgPathFor, validateOrgFileMeta, validateOrgLogoMeta } from '@/lib/organization-evidence'
-import { authUser, fail } from '@/lib/payment-submission-server'
+import { authUser, fail } from '@/lib/api-auth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
