@@ -1,4 +1,3 @@
-
 // The admin menu has six places: Overview, Properties, Rentals, Money, Trust & Issues and Records.
 // Inside five of them the pages that used to have their own menu entry are shown as a row of tabs at the top.
 // This file only lists those tabs. It has no runtime imports, so it can be tested directly.
@@ -15,6 +14,7 @@ export const ADMIN_SECTIONS: Section[] = [
       { label: 'Authority', href: '/admin/listing-authority' },
       { label: 'Holds & freezes', href: '/admin/holds' },
       { label: 'Landlord ID', href: '/admin/verify-landlords' },
+      { label: 'Agent ID', href: '/admin/verify-agents' },
       { label: 'Inspections', href: '/admin/inspections' },
       { label: 'Remote requests', href: '/admin/remote-inspections' },
       { label: 'Remote reviews', href: '/admin/remote-inspection-reviews' },
