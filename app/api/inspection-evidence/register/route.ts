@@ -5,7 +5,7 @@ import {
   sniffInspectionMime, validateInspectionFileMeta,
 } from '@/lib/inspection-evidence'
 import { PHOTO_TOPICS } from '@/lib/surroundings'
-import { authUser, fail } from '@/lib/payment-submission-server'
+import { authUser, fail } from '@/lib/api-auth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
