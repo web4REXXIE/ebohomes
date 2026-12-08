@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createHash } from 'node:crypto'
 import { sniffAuthorityMime } from '@/lib/authority-evidence'
 import { ORG_BUCKET, friendlyOrgError, isOrgDocType, isValidOrgPath, orgFolderFor, validateOrgFileMeta, validateOrgLogoMeta } from '@/lib/organization-evidence'
-import { authUser, fail } from '@/lib/payment-submission-server'
+import { authUser, fail } from '@/lib/api-auth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
