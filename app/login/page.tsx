@@ -3,12 +3,13 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { Mail, Lock, Phone, User, Home as HomeIcon, Check } from 'lucide-react'
+import { Mail, Lock, Phone, User, Home as HomeIcon, Briefcase, Check } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { supabase } from '@/lib/supabase'
 import { getSiteUrl } from '@/lib/site-url'
 import { safeNextPath } from '@/lib/tenant-verification'
 import { TERMS_VERSION } from '@/lib/legal'
+import { AGENT_SIGNUP_ENABLED, normalizeSignupRole, postAuthDestination } from '@/lib/account-roles'
 import { VerifyEmail } from '@/components/auth/verify-email'
 import { AuthShell } from '@/components/auth/auth-shell'
 import { AuthField, PasswordField, AuthAlert, AuthStepper } from '@/components/auth/auth-fields'
@@ -39,6 +40,18 @@ const ROLES = [
     next: 'Confirm your email, then send your ID and a selfie. EboHomes reviews them before you can list a property.',
     icon: HomeIcon,
   },
+  // Shown only when AGENT_SIGNUP_ENABLED is true in lib/account-roles.ts.
+  ...(AGENT_SIGNUP_ENABLED
+    ? [
+        {
+          value: 'agent',
+          label: "I'm an agent",
+          desc: 'List properties on behalf of owners',
+          next: 'Confirm your email, then send your ID and a selfie. EboHomes verifies your identity and separately approves your professional profile before you can submit properties.',
+          icon: Briefcase,
+        },
+      ]
+    : []),
 ]
 
 export default function LoginPage() {
@@ -139,7 +152,7 @@ export default function LoginPage() {
   // Tenants start with no verification result. Only EboHomes can mark an account verified.
   const ensureProfile = async (user: { id: string; user_metadata?: Record<string, any> }) => {
     const meta = user.user_metadata ?? {}
-    const userRole = meta.role === 'landlord' ? 'landlord' : 'tenant'
+    const userRole = normalizeSignupRole(meta.role)
     await supabase.from('profiles').upsert(
       {
         id: user.id,
@@ -160,18 +173,8 @@ export default function LoginPage() {
       .eq('id', userId)
       .single()
 
-    if (profile?.role === 'landlord') {
-      const verified = ['verified', 'approved'].includes(profile.verification_status ?? '')
-      router.push(verified ? (nextPath ?? '/dashboard') : '/dashboard/verify')
-      return
-    }
-
     // A brand new tenant is offered ID verification straight away. They can skip it there.
-    if (justCreated) {
-      router.push(`/verify-account?next=${encodeURIComponent(nextPath ?? '/search')}`)
-      return
-    }
-    router.push(nextPath ?? '/')
+    router.push(postAuthDestination(profile?.role, profile?.verification_status, justCreated, nextPath))
   }
 
   const completeSignup = async () => {
@@ -270,7 +273,9 @@ export default function LoginPage() {
             nextStep={
               role === 'landlord'
                 ? 'Next: you will be asked for your ID and a selfie so EboHomes can review your identity.'
-                : role === 'tenant'
+                : role === 'agent'
+                  ? 'Next: EboHomes verifies your identity, then separately reviews your professional profile.'
+                  : role === 'tenant'
                   ? 'Next: you can verify your ID so you are ready to apply. You can also do that later.'
                   : undefined
             }
