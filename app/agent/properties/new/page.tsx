@@ -14,6 +14,7 @@ import { agentIdentityInfo, agentReadiness, professionalInfo, professionalState 
 
 // Agent "Add a property": the same five steps and fields as the landlord form (/list-property).
 // The database writes live in lib/agent-listing.ts. The listing is saved as 'pending' and EboHomes reviews it.
+// The landlord phone is optional and private. It never goes on the public listing.
 // Keep the lists below the same as app/list-property/page.tsx so both forms ask for the same things.
 
 const LocationPickerModal = dynamic(
@@ -230,7 +231,8 @@ export default function AgentNewPropertyPage() {
   const missing1 = [!form.propertyType && 'property type', !form.bedrooms && 'bedrooms'].filter(Boolean) as string[]
   const missing2 = [photos.length === 0 && 'at least one photo'].filter(Boolean) as string[]
   const missing3 = [!form.location && 'neighbourhood or area'].filter(Boolean) as string[]
-  const missing4 = [!form.monthlyRent && 'monthly rent', !form.phoneNumber && 'phone number'].filter(Boolean) as string[]
+  // The landlord phone is optional and private, so it is not required here.
+  const missing4 = [!form.monthlyRent && 'monthly rent'].filter(Boolean) as string[]
   const mediaBusy = uploading || videoUploading
 
   const handleSubmit = async () => {
@@ -254,10 +256,11 @@ export default function AgentNewPropertyPage() {
           <p>Your property is saved as pending. It is not public. You cannot publish it yourself.</p>
         </Notice>
         <Notice tone="info" title="Next: show you may represent it">
-          <p>Each property needs its own proof that you may represent it. The page for sending that proof is not open to agent accounts yet, so nothing more is needed from you right now.</p>
+          <p>Each property needs its own proof that you may represent it. Send it now so EboHomes can review it together with the property.</p>
         </Notice>
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Link href="/agent/properties" className="focus-ring inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground">My properties</Link>
+          <Link href={`/agent/authority/${doneId}`} className="focus-ring inline-flex min-h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground">Send proof of authority</Link>
+          <Link href="/agent/properties" className="focus-ring inline-flex min-h-11 items-center justify-center rounded-full border border-border px-5 text-sm font-semibold text-foreground">My properties</Link>
           <button type="button" onClick={() => window.location.reload()} className="focus-ring inline-flex min-h-11 items-center justify-center rounded-full border border-border px-5 text-sm font-semibold text-foreground">Add another property</button>
         </div>
       </div>
@@ -423,14 +426,14 @@ export default function AgentNewPropertyPage() {
 
           {step === 4 && (
             <section className={card} aria-labelledby="step-heading">
-              <h2 id="step-heading" className={h2}>Pricing &amp; Contact</h2>
+              <h2 id="step-heading" className={h2}>Pricing &amp; Details</h2>
               <Field id="ap-rent" label="Monthly Rent (₦) *" hint="Use the rent agreed with the owner.">
                 <input id="ap-rent" type="number" inputMode="numeric" value={form.monthlyRent} onChange={(e) => set('monthlyRent', e.target.value)} placeholder="e.g., 150000" className={INPUT} />
               </Field>
               <Field id="ap-annual" label="Annual Rent (₦)" hint="Worked out for you: monthly rent × 12.">
                 <input id="ap-annual" type="number" readOnly value={form.monthlyRent ? String(Number(form.monthlyRent) * 12) : ''} placeholder="Auto-calculated as monthly × 12" className={INPUT} />
               </Field>
-              <Field id="ap-phone" label="Contact Phone Number (Nigerian) *">
+              <Field id="ap-phone" label="Landlord phone number (optional, private)" hint="Only you and EboHomes can see this. It is never shown on the listing or your profile. You can leave it empty.">
                 <input id="ap-phone" type="tel" value={form.phoneNumber} onChange={(e) => set('phoneNumber', e.target.value)} placeholder="+234 801 234 5678" className={INPUT} />
               </Field>
               <Field id="ap-service" label="Service Charge (₦, optional)">
@@ -472,7 +475,7 @@ export default function AgentNewPropertyPage() {
                 <ReviewRow label="Area" value={form.location || '—'} />
                 <ReviewRow label="Monthly rent" value={naira(form.monthlyRent)} />
                 <ReviewRow label="Annual rent" value={naira(form.monthlyRent ? String(Number(form.monthlyRent) * 12) : '')} />
-                <ReviewRow label="Phone" value={form.phoneNumber || '—'} />
+                <ReviewRow label="Landlord phone (private)" value={form.phoneNumber || '—'} />
               </dl>
               <div className="flex flex-wrap gap-2">
                 {[['Details', 1], ['Photos', 2], ['Location', 3], ['Pricing', 4]].map(([l, n]) => (
