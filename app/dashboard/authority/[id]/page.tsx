@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, usePathname } from 'next/navigation'
 import { Loader2, ArrowLeft, Upload, FileText, Trash2, ShieldCheck, RefreshCw } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import {
@@ -56,6 +56,11 @@ type Doc = {
 export default function ListingAuthorityPage() {
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
+  // The same page serves the landlord dashboard and the agent portal. Only links and the role list differ.
+  const pathname = usePathname()
+  const agent = pathname.startsWith('/agent')
+  const listHref = agent ? '/agent/properties' : '/dashboard/listings'
+
   const [loading, setLoading] = useState(true)
   const [title, setTitle] = useState('')
   const [info, setInfo] = useState<any>(null)
@@ -107,10 +112,12 @@ export default function ListingAuthorityPage() {
         setCompanyName(dr.company_name ?? ''); setCompanyCac(dr.company_cac ?? ''); setNote(dr.declaration_note ?? '')
         setDraftAt(dr.updated_at ?? null)
       }
+      // An agent account can only claim the agent role, so it is chosen for them.
+      if (agent) setRole('agent')
     }
     setLoading(false)
     return data
-  }, [id])
+  }, [id, agent])
   useEffect(() => { load() }, [load])
   useEffect(() => {
     let alive = true
@@ -280,20 +287,20 @@ export default function ListingAuthorityPage() {
     // Sent. Move on to the listings page so the lister is not left on this form.
     // A flat or house listed from a place returns to that place's overview.
     const backToPlaces = new URLSearchParams(window.location.search).get('back') === 'places'
-    router.replace(backToPlaces ? '/dashboard/estates' : '/dashboard/listings?sent=authority')
+    router.replace(agent ? '/agent/properties?sent=authority' : backToPlaces ? '/dashboard/estates' : '/dashboard/listings?sent=authority')
   }
 
   if (loading) return <p className="flex items-center gap-2 p-6 text-sm text-muted-foreground"><Loader2 size={16} className="animate-spin" aria-hidden /> Loading...</p>
   if (!info) return (
     <div className="mx-auto max-w-xl space-y-3 p-4">
-      <Link href="/dashboard/listings" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold"><ArrowLeft size={16} aria-hidden /> My listings</Link>
+      <Link href={listHref} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold"><ArrowLeft size={16} aria-hidden /> {agent ? 'My properties' : 'My listings'}</Link>
       <p role="alert" className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-900">{err ?? 'Listing not found.'}</p>
     </div>
   )
 
   return (
     <div className="mx-auto max-w-xl space-y-5 p-4 pb-24">
-      <Link href="/dashboard/listings" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold"><ArrowLeft size={16} aria-hidden /> My listings</Link>
+      <Link href={listHref} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold"><ArrowLeft size={16} aria-hidden /> {agent ? 'My properties' : 'My listings'}</Link>
       <div>
         <h1 className="flex items-center gap-2 text-xl font-bold text-foreground"><ShieldCheck size={20} aria-hidden /> Proof you can list this property</h1>
         <p className="text-sm text-muted-foreground">{title}</p>
@@ -318,7 +325,7 @@ export default function ListingAuthorityPage() {
           <label className={label} htmlFor="role">I am</label>
           <select id="role" className={field} value={role} disabled={locked || busy} onChange={(e) => ed(setRole)(e.target.value)}>
             <option value="">Choose...</option>
-            {AUTHORITY_ROLES.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+            {AUTHORITY_ROLES.filter((r) => !agent || r.value === 'agent').map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
           </select>
         </div>
         <div>
@@ -431,7 +438,7 @@ export default function ListingAuthorityPage() {
               <p className="font-semibold">{gateText.title}</p>
               <p>{gateText.text}</p>
               {gateText.apply && gate?.code !== 'approved' && (
-                <Link href="/dashboard/professional" className="mt-2 inline-flex min-h-11 items-center font-semibold underline">
+                <Link href={agent ? '/agent/profile' : '/dashboard/professional'} className="mt-2 inline-flex min-h-11 items-center font-semibold underline">
                   {gate?.code === 'blocked_none' ? 'Apply for a professional profile' : 'View my professional application'}
                 </Link>)}
             </div>)}
@@ -454,15 +461,15 @@ export default function ListingAuthorityPage() {
           {!draftErr && draftAt && <p className="text-center text-xs text-muted-foreground">{touched ? 'Saving...' : `Draft saved ${new Date(draftAt).toLocaleString('en-NG')}. A draft is not sent to EboHomes.`}</p>}
         </>
       ) : (
-        <Link href={typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('back') === 'places' ? '/dashboard/estates' : '/dashboard/listings'}
+        <Link href={agent ? listHref : (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('back') === 'places' ? '/dashboard/estates' : '/dashboard/listings')}
           className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-primary px-4 text-sm font-semibold text-primary-foreground">
-          Back to my listings
+          {agent ? 'Back to my properties' : 'Back to my listings'}
         </Link>
       )}
 
-      {status === 'accepted' && PRO_ROLES.includes(info?.claim?.claimed_role) && (
+      {!agent && status === 'accepted' && PRO_ROLES.includes(info?.claim?.claimed_role) && (
         <PayeeRequestSection listingId={id} claimedRole={info.claim.claimed_role} />
       )}
     </div>
   )
-    }
+}
