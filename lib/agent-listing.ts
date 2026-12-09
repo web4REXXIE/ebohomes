@@ -3,10 +3,12 @@ import { computeVideoHashes } from '@/lib/image-hash'
 import { getDeviceId } from '@/lib/device-id'
 import { cleanDescription } from '@/lib/clean-description'
 
-// Agent "Add a property": the database writes for the agent form, kept out of the page.
-// The agent's own id goes in listings.landlord_id, so every existing ownership check keeps working
-// (see migration 20261227_01). The listing is always saved as 'pending': EboHomes reviews it before
-// anything is published. listed_by_role is NOT set here: it is set when an authority review is accepted.
+// Agent "Add a property". The database stamps agent_id and submitted_by (trigger
+// a001_listings_agent_ownership), so this file never sends landlord_id, agent_id or submitted_by.
+// landlord_id stays empty: an agent is not the landlord.
+// The listing is always saved as 'pending'. EboHomes reviews it before anything is published.
+// The optional landlord phone goes into the private table listing_owner_details,
+// never into listings.contact_info.
 
 export type AgentListingInput = {
   listingType: string
@@ -28,7 +30,7 @@ export type AgentListingInput = {
   location: string
   lat: number | null
   lng: number | null
-  phoneNumber: string
+  phoneNumber: string // optional private landlord phone
   availabilityDate: string
   photos: string[]
   photoHashes: string[]
@@ -59,7 +61,6 @@ export async function submitAgentListing(f: AgentListingInput): Promise<AgentLis
   const { data: row, error } = await supabase
     .from('listings')
     .insert({
-      landlord_id: userData.user.id,
       title: f.title || `${f.bedrooms} bed ${f.propertyType} in ${f.location}`,
       description: cleanDescription(f.description),
       listing_type: f.listingType,
@@ -75,7 +76,7 @@ export async function submitAgentListing(f: AgentListingInput): Promise<AgentLis
       amenities: f.amenities,
       photos: f.photos,
       photo_hashes: f.photoHashes.filter((h) => h.length === 16),
-      contact_info: f.phoneNumber,
+      contact_info: '',
       availability_date: f.availabilityDate || null,
       video_url: f.videoUrl ? f.videoUrl : null,
       video_hashes: f.videoHashes,
@@ -96,11 +97,14 @@ export async function submitAgentListing(f: AgentListingInput): Promise<AgentLis
     return { ok: false, message: 'Failed to submit property: ' + (error?.message ?? 'no row returned') }
   }
 
-  // Same as the landlord form: make it a one-unit home. Never blocks the submission.
-  try {
-    await supabase.rpc('link_listing_to_unit', { p_listing: row.id, p_unit: null })
-  } catch (e) {
-    console.error('Unit link failed:', e)
+  // Optional and private. A failure here never loses the listing.
+  const phone = f.phoneNumber.trim()
+  if (phone) {
+    const { error: ownerErr } = await supabase
+      .from('listing_owner_details')
+      .upsert({ listing_id: row.id, owner_phone: phone, created_by: userData.user.id, updated_at: new Date().toISOString() })
+    if (ownerErr) console.error('Owner details not saved:', ownerErr)
   }
+  // No unit or estate link for agent listings in this release (estates belong to landlord accounts).
   return { ok: true, id: row.id as string }
 }
